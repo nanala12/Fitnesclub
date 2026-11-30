@@ -64,7 +64,7 @@ class AdminDashboard
                 ->whereColumn('payments.amount_grosz', 'orders.amount_grosz')->whereColumn('payments.currency', 'orders.currency')
                 ->whereColumn('payments.method', 'orders.payment_method')
                 ->where(fn ($context) => $context->where(fn ($online) => $online->where('orders.sales_channel', SalesChannel::Online)
-                    ->where('orders.payment_method', PaymentMethod::Przelewy24)->where('payments.provider', PaymentProvider::Przelewy24)
+                    ->whereIn('orders.payment_method', [PaymentMethod::PayU, PaymentMethod::Przelewy24])->whereColumn('payments.provider', 'orders.payment_method')
                     ->whereNotNull('orders.accepted_regulation_version_id')->whereNotNull('orders.regulation_accepted_at'))
                     ->orWhere(fn ($receipt) => $receipt->where('orders.sales_channel', SalesChannel::Reception)
                         ->whereIn('orders.payment_method', [PaymentMethod::Cash, PaymentMethod::Card])->where('payments.provider', PaymentProvider::Reception)

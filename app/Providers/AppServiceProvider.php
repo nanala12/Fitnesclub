@@ -8,6 +8,7 @@ use App\Models\OfferTile;
 use App\Models\User;
 use App\Policies\HomepageContentPolicy;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -30,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        if (config('app.use_built_assets')) {
+            $this->app->make(Vite::class)->useHotFile(storage_path('framework/vite-hot-disabled'));
+        }
 
         Gate::policy(OfferTile::class, HomepageContentPolicy::class);
         Gate::policy(HeroSlide::class, HomepageContentPolicy::class);

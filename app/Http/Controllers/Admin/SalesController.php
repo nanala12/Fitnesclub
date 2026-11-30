@@ -20,7 +20,7 @@ class SalesController extends Controller
     {
         $this->authorizeAdmin($request);
         $filters = $request->validate(['channel' => ['nullable', Rule::in(['online', 'reception'])],
-            'method' => ['nullable', Rule::in(['przelewy24', 'cash', 'card'])], 'status' => ['nullable', Rule::in(['pending', 'paid', 'failed', 'cancelled'])],
+            'method' => ['nullable', Rule::in(['payu', 'przelewy24', 'cash', 'card'])], 'status' => ['nullable', Rule::in(['pending', 'paid', 'failed', 'cancelled'])],
             'holder_account' => ['nullable', 'integer', 'min:1'], 'purchaser_account' => ['nullable', 'integer', 'min:1'],
             'root' => ['nullable', 'integer', 'min:1'], 'page' => ['sometimes', 'integer', 'min:1']]);
         $search = ! empty($filters['holder_account']) || ! empty($filters['purchaser_account']) || ! empty($filters['root']) ? [] : $request->session()->get('admin_sales_search', []);

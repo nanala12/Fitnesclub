@@ -27,6 +27,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Process\Process;
 
 uses(DatabaseMigrations::class);
+afterEach(fn () => DB::table('payments')->delete());
 
 beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-23T12:00:00Z'));
@@ -49,7 +50,7 @@ function fakeIssuePayment(Order $order, array $overrides = []): Payment
 
     return Payment::factory()->create([
         'order_id' => $order->id, 'status' => PaymentStatus::Confirmed, 'confirmed_at' => now(),
-        'provider' => $order->sales_channel === SalesChannel::Online ? PaymentProvider::Przelewy24 : PaymentProvider::Reception,
+        'provider' => $order->sales_channel === SalesChannel::Online ? ($order->payment_method->value === 'payu' ? PaymentProvider::PayU : PaymentProvider::Przelewy24) : PaymentProvider::Reception,
         'method' => $order->payment_method, 'confirmed_by_user_id' => $order->created_by_user_id,
         'provider_session_id' => 'fake-session-'.Str::uuid(), 'provider_transaction_id' => 'fake-transaction-'.$order->id,
         ...$overrides,

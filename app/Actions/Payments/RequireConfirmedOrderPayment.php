@@ -32,7 +32,8 @@ class RequireConfirmedOrderPayment
             $this->invalidPayment();
         }
         $validChannel = match ($order->sales_channel) {
-            SalesChannel::Online => $payment->provider === PaymentProvider::Przelewy24 && $payment->method === PaymentMethod::Przelewy24
+            SalesChannel::Online => (($payment->provider === PaymentProvider::PayU && $payment->method === PaymentMethod::PayU)
+                || ($payment->provider === PaymentProvider::Przelewy24 && $payment->method === PaymentMethod::Przelewy24))
                 && $order->accepted_regulation_version_id !== null && $order->regulation_accepted_at !== null,
             SalesChannel::Reception => $payment->provider === PaymentProvider::Reception
                 && in_array($payment->method, [PaymentMethod::Cash, PaymentMethod::Card], true)

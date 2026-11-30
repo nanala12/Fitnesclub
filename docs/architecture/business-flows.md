@@ -1,5 +1,8 @@
 # ActiveFit — Business Flows
 
+> Aktualizacja 2026-11-30: właścicielka zastąpiła Przelewy24 przez **PayU** dla nowych zakupów. Szczegóły: [konfiguracja i kontrakt PayU](../operations/payu.md). Wcześniejsze opisy P24 dotyczą historii poprzedniej integracji; reguły ACT-01, snapshotów i idempotencji pozostają obowiązujące.
+
+
 > **Wersja:** 1.0 · **Data:** 2026-11-04 · **Status:** DRAFT (projekt przepływów, nie kod)
 >
 > **Stack:** Laravel + Inertia.js + Vue 3 + TypeScript + MySQL · **Płatności:** Przelewy24 (online), gotówka/karta (recepcja) · **Strefa biznesowa:** `Europe/Warsaw`

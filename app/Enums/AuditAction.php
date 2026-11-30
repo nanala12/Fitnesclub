@@ -71,7 +71,7 @@ enum AuditAction: string
     {
         return match ($this) {
             self::DocumentResendRequested => 'Zlecono ponowną wysyłkę PDF karnetu',
-            self::PaymentVerified => 'Zweryfikowano płatność Przelewy24',
+            self::PaymentVerified => 'Zweryfikowano płatność online',
             self::PaymentRegistrationStarted => 'Rozpoczęto przygotowanie płatności',
             self::PaymentRegistrationReady => 'Przygotowano przekierowanie do płatności',
             self::PaymentRegistrationFailed => 'Przygotowanie płatności wymaga uwagi',

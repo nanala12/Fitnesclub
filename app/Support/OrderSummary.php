@@ -22,7 +22,7 @@ class OrderSummary
         $confirmed = $payments->filter(fn ($payment): bool => $payment->status === PaymentStatus::Confirmed);
         $payment = $payments->sortByDesc('id')->first();
         $membership = $order->membership;
-        $provider = $order->sales_channel === SalesChannel::Online ? PaymentProvider::Przelewy24 : PaymentProvider::Reception;
+        $provider = $order->sales_channel === SalesChannel::Online ? ($order->payment_method === PaymentMethod::PayU ? PaymentProvider::PayU : PaymentProvider::Przelewy24) : PaymentProvider::Reception;
         $consistent = $payments->every(fn ($attempt): bool => $attempt->provider === $provider && $attempt->method === $order->payment_method
             && $attempt->amount_grosz === $order->amount_grosz && $attempt->currency === $order->currency);
         $paid = $consistent && $order->status === OrderStatus::Paid && $order->paid_at !== null && $confirmed->count() === 1
@@ -40,7 +40,7 @@ class OrderSummary
             $order->sales_channel === SalesChannel::Reception => 'awaiting_reception',
             default => 'awaiting_payment',
         };
-        $canPay = $order->sales_channel === SalesChannel::Online && $order->payment_method === PaymentMethod::Przelewy24
+        $canPay = $order->sales_channel === SalesChannel::Online && $order->payment_method === PaymentMethod::PayU
             && $order->status === OrderStatus::Pending && $order->paid_at === null && $membership === null && $consistent && ! $uncertain
             && (($payment?->status === PaymentStatus::Pending && $payment->provider_token !== null)
                 || (($payment === null || in_array($payment->status, [PaymentStatus::Failed, PaymentStatus::Cancelled], true)) && $payments->count() < 3));

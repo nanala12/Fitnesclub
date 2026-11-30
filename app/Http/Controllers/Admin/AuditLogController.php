@@ -106,7 +106,7 @@ class AuditLogController extends Controller
         return match ($value) {
             'initiated' => 'Przygotowywanie', 'pending' => 'Oczekuje na płatność', 'unknown' => 'Wymaga sprawdzenia',
             'failed' => 'Nieudana', 'confirmed' => 'Potwierdzona', 'cancelled' => 'Anulowana',
-            'cash' => 'Gotówka', 'card' => 'Karta', 'przelewy24' => 'Przelewy24',
+            'cash' => 'Gotówka', 'card' => 'Karta', 'payu' => 'PayU', 'przelewy24' => 'Przelewy24',
             'reception' => 'Recepcja', 'online' => 'Online',
             true => 'Zawieszony', false => 'Włączony', 'admin' => 'Administrator',
             'employee' => 'Pracownik', 'customer' => 'Klient', default => null,

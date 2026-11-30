@@ -57,7 +57,7 @@ test('guest self purchase stores normalized snapshots and consent without issuin
         ->and($order->holder_first_name)->toBe('Ania')->and($order->holder_phone)->toBe('+48600111222')
         ->and($order->recipient_email)->toBe('buyer@example.test')->and($order->amount_grosz)->toBe(12050)
         ->and($order->currency)->toBe('PLN')->and($order->status)->toBe(OrderStatus::Pending)
-        ->and($order->sales_channel)->toBe(SalesChannel::Online)->and($order->payment_method)->toBe(PaymentMethod::Przelewy24)
+        ->and($order->sales_channel)->toBe(SalesChannel::Online)->and($order->payment_method)->toBe(PaymentMethod::PayU)
         ->and($order->paid_at)->toBeNull()->and($order->created_by_user_id)->toBeNull()
         ->and($order->accepted_regulation_version_id)->toBe($this->regulation->id)
         ->and($order->regulation_accepted_at->format('Y-m-d H:i:s.u'))->toBe('2026-11-23 23:30:00.123456')

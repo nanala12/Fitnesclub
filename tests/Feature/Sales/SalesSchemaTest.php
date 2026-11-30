@@ -163,6 +163,8 @@ test('core migration rolls back and reapplies without changing existing users CM
     $deliveryMigration = require database_path('migrations/2026_11_24_040000_add_document_delivery_processing.php');
     $historyIndexes = require database_path('migrations/2026_11_26_000000_add_sales_history_indexes.php');
     $dashboardIndexes = require database_path('migrations/2026_11_26_010000_add_dashboard_indexes.php');
+    $payuMigration = require database_path('migrations/2026_11_30_000000_add_payu_payment_support.php');
+    $payuMigration->down();
     $dashboardIndexes->down();
     $historyIndexes->down();
     $deliveryMigration->down();
@@ -197,6 +199,7 @@ test('core migration rolls back and reapplies without changing existing users CM
     $deliveryMigration->up();
     $historyIndexes->up();
     $dashboardIndexes->up();
+    $payuMigration->up();
     expect(Membership::factory()->create()->starts_on)->toBeNull()->and(User::findOrFail($user->id)->email)->toBe($user->email);
 });
 

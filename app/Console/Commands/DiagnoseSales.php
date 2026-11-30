@@ -9,7 +9,7 @@ use App\Enums\PaymentStatus;
 use App\Models\DocumentDelivery;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Services\Payments\Przelewy24Configuration;
+use App\Services\Payments\PayUConfiguration;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -37,12 +37,12 @@ class DiagnoseSales extends Command
         }
         $settings = null;
         try {
-            $settings = Przelewy24Configuration::load();
+            $settings = PayUConfiguration::load();
             $settings->returnUrlFor(str_repeat('0', 26));
         } catch (ValidationException) {
             $settings = null;
         }
-        $payments = Payment::query()->where('provider', PaymentProvider::Przelewy24)
+        $payments = Payment::query()->whereIn('provider', [PaymentProvider::PayU, PaymentProvider::Przelewy24])
             ->when($order !== null, fn ($query) => $query->where('order_id', $order->id))
             ->when($order === null, fn ($query) => $query->where('status', '!=', PaymentStatus::Confirmed))
             ->orderBy('verification_last_attempt_at')->orderBy('id')->limit($limit)->get();
@@ -54,23 +54,22 @@ class DiagnoseSales extends Command
             ->when($order !== null, fn ($query) => $query->whereKey($order->id))->orderBy('id')->limit($limit)->pluck('id');
         $this->line(json_encode([
             'checked_at_utc' => now('UTC')->toISOString(),
-            'p24' => [
+            'payu' => [
                 'configuration_valid' => $settings !== null,
                 'sandbox' => $settings?->environment === 'sandbox',
-                'callback_path_matches' => $settings !== null && parse_url($settings->statusUrl, PHP_URL_PATH) === parse_url(route('payments.przelewy24.notification'), PHP_URL_PATH),
+                'callback_path_matches' => $settings !== null && parse_url($settings->notifyUrl, PHP_URL_PATH) === parse_url(route('payments.payu.notification'), PHP_URL_PATH),
                 'return_path_matches' => $settings !== null && parse_url($settings->returnUrl, PHP_URL_PATH) === parse_url(route('checkout.return'), PHP_URL_PATH),
                 'external_connectivity' => 'not_checked',
             ],
             'processes' => ['queue_worker' => 'not_checked', 'scheduler' => 'not_checked', 'smtp' => 'not_checked'],
             'limit_per_section' => $limit,
             'payments' => $payments->map(fn (Payment $payment): array => [
-                'id' => $payment->id, 'order_id' => $payment->order_id, 'status' => $payment->status->value,
+                'id' => $payment->id, 'provider' => $payment->provider->value, 'order_id' => $payment->order_id, 'status' => $payment->status->value,
                 'verification_attempts' => $payment->verification_attempts,
                 'last_verification_at_utc' => $payment->verification_last_attempt_at?->toISOString(),
                 'verification_problem' => $payment->verification_failure_code !== null,
-                'can_reconcile' => $settings !== null && $payment->provider_session_id !== null
-                    && $payment->p24_environment === $settings->environment && $payment->p24_merchant_id === $settings->merchantId
-                    && $payment->p24_pos_id === $settings->posId
+                'can_reconcile' => $settings !== null && $payment->provider === PaymentProvider::PayU && $payment->provider_transaction_id !== null
+                    && $payment->payu_environment === $settings->environment && $payment->payu_pos_id === $settings->posId
                     && in_array($payment->status, [PaymentStatus::Initiated, PaymentStatus::Pending, PaymentStatus::Unknown], true),
             ]),
             'deliveries' => $deliveries->map(fn (DocumentDelivery $delivery): array => [

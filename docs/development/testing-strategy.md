@@ -434,3 +434,50 @@ CI pins `ubuntu-24.04`; Chrome is provided by that [official runner image](https
 | Hosted CI / real sandbox P24 / captured SMTP | Pending external evidence; release gate remains open. |
 
 Full MySQL regression: **1380 passed / 9767 assertions**, four failures in 933.46 seconds. Three MediaManagement cases were affected by the earlier shared-fake-disk collision; OperationalRecovery was loaded before its worker memory-limit adjustment. Re-ran both complete affected test files sequentially on MySQL after the fixes: **46 passed / 307 assertions**, 54.23 seconds, including all four failed cases. The full MySQL command was not repeated a second time; these are separate runs, not a claimed single green full-suite result. Final formatting/lint, CI YAML parsing and diff checks passed.
+
+
+## 21. TASK-040 — PHP hosting preparation (2026-11-26)
+
+Owner selected PHP hosting with a control panel. The Camels was subsequently named; the package/current panel, target access and actual staging deployment remain pending; [hosting runbook](../operations/hosting-php.md) records those gates. No hosting, production migration, real payment or SMTP operation was performed.
+
+`DeploymentCheckTest` covers a complete synthetic staging/production configuration, no database connection/external calls/queue or mail writes, sanitized JSON, disabled debug, HTTPS/cookie requirements, queue timeout/after-commit configuration, SMTP, cached configuration, built assets versus hot file, private document exposure through a symlink, callback origin and P24 mode segregation, disabled versus required online checkout, and invalid targets. Its filesystem fixtures are disposable and restored after each case.
+
+Validation: 21 new tests / 67 assertions passed. Targeted regression with EnvironmentTest and SalesDiagnosticsTest: **41 passed / 159 assertions on SQLite**, **41 passed / 164 assertions on MySQL**. Pint, PHPStan, frontend formatting/lint, TypeScript and production build passed. SSR configuration was bootstrapped independently with `INERTIA_SSR_ENABLED=false` and `true`; both returned the expected boolean. The first standalone config-file probe lacked an application container; the corrected probes bootstrapped the normal console kernel.
+
+`bash tests/Operations/backup-restore.sh` passed: an independent MySQL 8.4 container with no network or application volumes dumped/imported a synthetic table and restored synthetic private CMS/PDF bytes, comparing database dumps and files byte for byte. The script removes its own container/temp files and is included in CI. This verifies the rehearsal mechanism, not a real ActiveFit backup restore on the hosting provider.
+
+A read-only local `deployment:check --target=staging` returned 1 as expected: development configuration is not staging, with HTTP/debug/local SMTP/no deployment config cache and missing deployment directories. No unsafe settings were altered to make it pass. Real TLS/webroot exposure, DB availability, callback and mail delivery, worker/cron operation, backups/RPO/RTO and operator alert ownership require their own hosting evidence.
+
+
+## 22. PayU provider correction — 2026-11-30
+
+Owner replaced P24 with PayU for new checkout. Prior P24 acceptance/setup notes above are historical; the active external acceptance procedure is now [PayU](../operations/payu.md). Existing P24 classes/fixtures continue checking legacy histories; they are not a fallback for new purchases.
+
+Coverage includes OAuth form authentication, exact integer-grosz snapshot payload, server-side customer IP, purchaser/holder separation, bounded durable attempts, no POST replay after timeout, safe redirect host/environment, signed raw-body authentication, changed/duplicate/missing signatures, amount/currency/POS/session/order-ID mismatch, authoritative API disagreement/failure, PENDING/WAITING_FOR_CONFIRMATION/CANCELED, replay after confirmation, callback recovery of a lost creation response, atomic issuance rollback, operator reconciliation and environment/live gates. MySQL subprocess barriers test competing registration and simultaneous callbacks/reconciliation. Schema tests verify legacy rows/children/indexes/FKs/constraints and provider transaction uniqueness. Existing checkout HTTP tests now use PayU fakes and retain session/IDOR/CSRF/snapshot coverage.
+
+Executed locally:
+
+| Check | Result |
+| --- | --- |
+| Full SQLite regression | 1400 passed / 9704 assertions, 43 skipped (MySQL-only or disabled optional features), 116.80 seconds. |
+| Additional reconciliation-command case, full PayU file | 34 passed / 164 assertions on SQLite and 34 passed / 164 assertions on MySQL; run after the full regression. |
+| MySQL PayU + checkout/schema/deployment subset | 141 passed / 1148 assertions, 134.48 seconds. |
+| MySQL migration/history/issuance/concurrency subset | 47 passed / 258 assertions, 53.56 seconds; separate overlapping run, not a combined full-suite total. |
+| Chrome/CDP | Complete isolated scenario passed with PayU fake OAuth/order/GET/notification transport; guest/family checkout, retry/timeout, PDF, reception/activation/redemption, own histories, admin filtering/metrics, CMS, profile, suspension and mobile overflow. |
+| Quality | Pint, PHPStan, frontend formatting/lint, TypeScript, production build and diff checks passed. No dependencies were added. |
+| Local migration | Applied only `2026_11_30_000000_add_payu_payment_support` after local-environment/database guard; before/after SHA-256 digests and counts of users, plans, orders, payments, memberships, deliveries and audit matched. Counts: 5 users, 3 plans, 1 order/payment/membership/delivery, 87 audit rows. No raw records or contacts were printed. |
+| External sandbox/live | NOT RUN. No real PayU or customer-mail calls, production migrations, hosted deployment or live enabling. |
+
+The first MySQL attempt encountered a stopped mysql-test service (DNS lookup failure); it was started and the subset rerun successfully. Earlier SQLite failures caught fixture assumptions about the old provider and physical column order after migration; corrected tests compare unchanged typed data by column name and use the order's actual provider. A process-test helper parse error was corrected before the successful concurrency runs. No financial invariant was weakened to make tests pass.
+
+
+## 23. Local HTTPS tunnel configuration (2026-11-30)
+
+Owner supplied a running trycloudflare URL after requesting setup assistance. Updated only local .env URL/debug/cookie/SSR/asset/proxy values, preserving payment credentials and keeping .env ignored. Added explicit trustedproxy configuration (default empty), restricted forwarded headers to scheme/port/IP, and an opt-in built-asset flag so a local public/hot file cannot send HTTPS browsers to localhost Vite.
+
+TunnelConfigurationTest checks trusted versus untrusted scheme/client-IP forwarding, rejection of forwarded-host spoofing, and built assets versus the existing hot file without deleting it. Together with CheckoutHttpTest: **37 passed / 762 assertions**. Pint and PHPStan passed. An external GET to the supplied tunnel returned **200**, HTTPS, built assets, no Vite client and no localhost dev-asset references. Only page retrieval was performed; no PayU transaction, mail or membership action. The first proxy test used a relative URL inheriting the configured HTTPS base; corrected it to explicit HTTP to test the forwarded-proto boundary accurately.
+
+
+### Tunnel checkout mixed-content regression — 2026-11-30
+
+The effective local configuration no longer contained the tunnel proxy/build flags, so the browser loaded Vite and attempted insecure checkout traffic. Restored the documented local HTTPS profile while preserving PayU credentials and sandbox enabling, cleared configuration and rebuilt assets. Targeted proxy/checkout regression: **37 passed / 762 assertions**. A fresh external HTML response used built assets with no localhost Vite or insecure tunnel URL. A separate Chrome profile submitted the real checkout form through the tunnel with an intentionally invalid phone; the request used HTTPS and returned the expected validation UI, with zero HTTP requests or mixed-content failures. This did not start a payment. The affected browser tab must fully reload to replace its previously loaded Vite modules.

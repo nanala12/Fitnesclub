@@ -92,7 +92,7 @@ class CreateOnlineOrder
                     'price_grosz' => $plan->price_grosz, 'currency' => $plan->currency, 'duration_months' => $plan->duration_months,
                     'included_entries' => $plan->included_entries, 'terms' => $plan->terms],
                 'amount_grosz' => $plan->price_grosz, 'currency' => $plan->currency,
-                'sales_channel' => SalesChannel::Online, 'payment_method' => PaymentMethod::Przelewy24, 'status' => OrderStatus::Pending,
+                'sales_channel' => SalesChannel::Online, 'payment_method' => PaymentMethod::PayU, 'status' => OrderStatus::Pending,
                 'ordered_at' => $now, 'paid_at' => null, 'created_by_user_id' => null,
                 'accepted_regulation_version_id' => $regulation->id, 'regulation_accepted_at' => $now,
             ])->save();

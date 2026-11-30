@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\Orders\CreateOnlineOrder;
-use App\Actions\Payments\VerifyPrzelewy24Payment;
+use App\Actions\Payments\VerifyPayUPayment;
 use App\Models\DocumentDelivery;
 use App\Models\Membership;
 use App\Models\MembershipPlan;
@@ -10,22 +10,20 @@ use App\Models\Payment;
 use App\Models\PriceListCategory;
 use App\Models\RegulationVersion;
 use App\Models\User;
-use App\Services\Payments\Przelewy24Notification;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\PayU;
 
 uses(DatabaseMigrations::class);
 
 beforeEach(function () {
     config(['inertia.ssr.enabled' => false]);
     Http::preventStrayRequests();
-    config(['payments.przelewy24' => ['enabled' => true, 'environment' => 'sandbox', 'live_enabled' => false,
-        'merchant_id' => 123, 'pos_id' => 456, 'api_key' => 'fake-api-secret', 'crc' => 'fake-crc-secret',
-        'return_url' => 'https://merchant.example.test/platnosc/powrot', 'status_url' => 'https://merchant.example.test/payments/przelewy24/notification']]);
+    PayU::configure();
     $this->plan = MembershipPlan::factory()->entries(8)->create(['is_active' => true, 'is_public' => true, 'price_grosz' => 12050]);
     $this->regulation = new RegulationVersion;
     $this->regulation->forceFill(['version_number' => 1, 'body' => '<p>Regulamin.</p>', 'published_at' => now()->subMinute(), 'created_by_user_id' => User::factory()->admin()->create()->id])->save();
@@ -66,14 +64,15 @@ test('guest checkout redirects through Inertia without creating an account or is
         $input['holder'] = $this->holder;
     }
     $users = User::count();
-    Http::fake(function (Request $request) {
-        expect(DB::transactionLevel())->toBe(0)->and($request['amount'])->toBe(12050)
-            ->and($request['email'])->toBe('buyer@example.test')->and($request['urlReturn'])->toBe('https://merchant.example.test/platnosc/powrot?zamowienie='.Order::sole()->public_reference);
+    PayU::fake(function (Request $request) {
+        expect(DB::transactionLevel())->toBe(0)->and($request['totalAmount'])->toBe('12050')
+            ->and($request['buyer']['email'])->toBe('buyer@example.test')
+            ->and($request['continueUrl'])->toBe('https://merchant.example.test/platnosc/powrot?zamowienie='.Order::sole()->public_reference);
 
-        return Http::response(['data' => ['token' => 'checkout-token'], 'responseCode' => 0]);
+        return Http::response(['status' => ['statusCode' => 'SUCCESS'], 'orderId' => 'PAYU-1', 'extOrderId' => $request['extOrderId'], 'redirectUri' => 'https://secure.snd.payu.com/pay/token'], 302);
     });
     $this->withHeader('X-Inertia', 'true')->post(route('checkout.store'), $input)->assertStatus(409)
-        ->assertHeader('X-Inertia-Location', 'https://sandbox.przelewy24.pl/trnRequest/checkout-token');
+        ->assertHeader('X-Inertia-Location', 'https://secure.snd.payu.com/pay/token');
     $order = Order::sole();
     expect($order->purchaser_user_id)->toBeNull()->and($order->holder_user_id)->toBeNull()->and($order->checkout_request_id)->toBe($input['checkout_request_id'])
         ->and($order->recipient_email)->toBe($other ? 'holder@example.test' : 'buyer@example.test')
@@ -87,7 +86,7 @@ test('account checkout prefills current profile and links only its own holder', 
     $account = User::factory()->create(['first_name' => 'Alicja', 'last_name' => 'Testowa', 'email' => 'account@example.test']);
     $this->actingAs($account)->get(route('checkout.create'))->assertInertia(fn (Assert $page) => $page->where('purchaser.first_name', 'Alicja')->where('purchaser.email', $account->email));
     $input = checkoutHttpInput();
-    Http::fake(['*' => Http::response(['data' => ['token' => 'token'], 'responseCode' => 0])]);
+    PayU::fake();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     expect(Order::sole()->purchaser_user_id)->toBe($account->id)->and(Order::sole()->holder_user_id)->toBe($account->id)
         ->and($account->fresh()->email)->toBe('account@example.test');
@@ -95,18 +94,18 @@ test('account checkout prefills current profile and links only its own holder', 
 
 test('repeated POST retry and catalog editing preserve one order and one gateway registration', function () {
     $input = checkoutHttpInput();
-    Http::fake(['*' => Http::response(['data' => ['token' => 'token'], 'responseCode' => 0])]);
+    PayU::fake();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     $this->plan->forceFill(['price_grosz' => 90000, 'revision' => 1, 'is_public' => false])->save();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     $this->post(route('checkout.pay', Order::sole()->public_reference))->assertRedirect();
     expect(Order::count())->toBe(1)->and(Payment::count())->toBe(1)->and(Order::sole()->amount_grosz)->toBe(12050);
-    Http::assertSentCount(1);
+    Http::assertSentCount(2);
     $this->post(route('checkout.store'), [...$input, 'purchaser' => [...$this->buyer, 'first_name' => 'Inna']])->assertSessionHasErrors('checkout_request_id');
     expect(Order::count())->toBe(1);
 });
 
-test('validation failures do not create an order or reach P24', function (array $overrides, string $field) {
+test('validation failures do not create an order or reach PayU', function (array $overrides, string $field) {
     $input = checkoutHttpInput();
     $this->post(route('checkout.store'), array_replace($input, $overrides))->assertSessionHasErrors($field);
     expect(Order::count())->toBe(0)->and(Payment::count())->toBe(0);
@@ -115,7 +114,7 @@ test('validation failures do not create an order or reach P24', function (array 
     [['accept_regulations' => false], 'accept_regulations'], [['plan_revision' => 9], 'plan_revision'],
     [['for_other_person' => true], 'holder'], [['price' => '0,01'], 'price'], [['amount_grosz' => 1], 'amount_grosz'],
     [['holder_user_id' => 1], 'holder_user_id'], [['status' => 'paid'], 'status'], [['renewal_source_membership_id' => 1], 'renewal_source_membership_id'],
-    [['purchaser' => ['email' => str_repeat('a', 40).'@example.test']], 'purchaser.email'],
+    [['purchaser' => ['email' => str_repeat('a', 250).'@example.test']], 'purchaser.email'],
 ]);
 
 test('missing unpublished or changed regulation blocks submission', function () {
@@ -164,13 +163,13 @@ test('matching account contacts holder or administrator cannot access another ac
 
 test('guest purchase remains guest when the same browser later signs in', function () {
     $input = checkoutHttpInput();
-    Http::fake(['*' => Http::response(['data' => ['token' => 'token'], 'responseCode' => 0])]);
+    PayU::fake();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     $account = User::factory()->create(['email' => $this->buyer['email']]);
     $this->actingAs($account)->get(route('checkout.show', Order::sole()->public_reference))->assertOk();
     $this->post(route('checkout.pay', Order::sole()->public_reference))->assertRedirect();
     expect(Order::sole()->purchaser_user_id)->toBeNull()->and($account->orders()->count())->toBe(0);
-    Http::assertSentCount(1);
+    Http::assertSentCount(2);
 });
 
 test('form issued before a login cannot silently create an account purchase afterward', function () {
@@ -182,44 +181,48 @@ test('form issued before a login cannot silently create an account purchase afte
 
 test('timeout preserves the scoped order and blocks another POST registration', function () {
     $input = checkoutHttpInput();
-    Http::fake(['*' => Http::failedConnection()]);
+    PayU::fake(fn () => Http::failedConnection());
     $this->post(route('checkout.store'), $input)->assertRedirect(route('checkout.show', Order::sole()->public_reference));
     $this->get(route('checkout.show', Order::sole()->public_reference))->assertInertia(fn (Assert $page) => $page->where('order.state', 'checking_payment')->where('order.canPay', false));
     $this->post(route('checkout.pay', Order::sole()->public_reference))->assertRedirect();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     expect(Order::count())->toBe(1)->and(Payment::count())->toBe(1)->and(Membership::count())->toBe(0);
-    Http::assertSentCount(1);
+    Http::assertSentCount(2);
 });
 
 test('known rejection can retry the same order and return URL cannot fake payment', function () {
     $input = checkoutHttpInput();
-    Http::fake(['*' => Http::sequence()->push([], 400)->push(['data' => ['token' => 'token'], 'responseCode' => 0])]);
+    $attempt = 0;
+    PayU::fake(function (Request $request) use (&$attempt) {
+        if (++$attempt === 1) {
+            return Http::response(['status' => ['statusCode' => 'ERROR_VALUE_INVALID']], 400);
+        }
+
+        return Http::response(['status' => ['statusCode' => 'SUCCESS'], 'orderId' => 'PAYU-2', 'extOrderId' => $request['extOrderId'], 'redirectUri' => 'https://secure.snd.payu.com/pay/token'], 302);
+    });
     $this->post(route('checkout.store'), $input)->assertRedirect();
     $order = Order::sole();
-    $this->post(route('checkout.pay', $order->public_reference))->assertRedirect('https://sandbox.przelewy24.pl/trnRequest/token');
+    $this->post(route('checkout.pay', $order->public_reference))->assertRedirect('https://secure.snd.payu.com/pay/token');
     $this->get(route('checkout.return', ['zamowienie' => $order->public_reference, 'status' => 'paid', 'paid' => true]))->assertRedirect(route('checkout.show', $order->public_reference));
     expect($order->fresh()->paid_at)->toBeNull()->and(Membership::count())->toBe(0)->and(Order::count())->toBe(1)->and(Payment::count())->toBe(2);
-    Http::assertSentCount(2);
+    Http::assertSentCount(4);
 });
 
 test('verified payment displays paid pending activation and does not register again', function () {
     $input = checkoutHttpInput();
-    Http::fake(['*/transaction/register' => Http::response(['data' => ['token' => 'token'], 'responseCode' => 0]), '*/transaction/verify' => Http::response(['data' => ['status' => 'success'], 'responseCode' => 0])]);
+    PayU::fake();
     $this->post(route('checkout.store'), $input)->assertRedirect();
-    $payment = Payment::sole();
-    $data = ['merchantId' => 123, 'posId' => 456, 'sessionId' => $payment->provider_session_id, 'amount' => 12050, 'originAmount' => 12050,
-        'currency' => 'PLN', 'orderId' => 987654, 'methodId' => 25, 'statement' => 'test'];
-    $data['sign'] = hash('sha384', json_encode([...$data, 'crc' => 'fake-crc-secret']));
-    app(VerifyPrzelewy24Payment::class)->handle(Przelewy24Notification::fromArray($data));
+    [$body, $signature] = PayU::notification(Payment::sole());
+    app(VerifyPayUPayment::class)->handle($body, $signature);
     $this->get(route('checkout.show', Order::sole()->public_reference))->assertInertia(fn (Assert $page) => $page->where('order.state', 'pending_activation')->where('order.canPay', false));
     $this->post(route('checkout.store'), $input)->assertRedirect(route('checkout.show', Order::sole()->public_reference));
     expect(Order::count())->toBe(1)->and(Membership::sole()->activated_at)->toBeNull()->and(DocumentDelivery::count())->toBe(1);
-    Http::assertSentCount(2);
+    Http::assertSentCount(4);
 });
 
 test('disabled payments and absent regulation show availability and cannot create orders', function () {
     $input = checkoutHttpInput();
-    config(['payments.przelewy24.enabled' => false]);
+    config(['payments.payu.enabled' => false]);
     $this->get(route('checkout.create'))->assertInertia(fn (Assert $page) => $page->where('paymentAvailable', false));
     $this->post(route('checkout.store'), $input)->assertSessionHasErrors('payment');
     expect(Order::count())->toBe(0);
@@ -240,7 +243,7 @@ test('browser checkout mutations retain CSRF protection', function () {
 
 test('expired guest session grant cannot authorize order access', function () {
     $input = checkoutHttpInput();
-    Http::fake(['*' => Http::response(['data' => ['token' => 'token'], 'responseCode' => 0])]);
+    PayU::fake();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     $this->travel(121)->minutes();
     $this->get(route('checkout.show', Order::sole()->public_reference))->assertNotFound();
@@ -248,8 +251,7 @@ test('expired guest session grant cannot authorize order access', function () {
 
 test('known failed or cancelled attempt can retry the same saved order and verified replay issues only one pass', function (string $status) {
     $input = checkoutHttpInput();
-    Http::fake(['*/transaction/register' => Http::response(['data' => ['token' => 'retry-token'], 'responseCode' => 0]),
-        '*/transaction/verify' => Http::response(['data' => ['status' => 'success'], 'responseCode' => 0])]);
+    PayU::fake();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     Payment::sole()->forceFill(['status' => $status])->save();
     $order = Order::sole();
@@ -259,21 +261,18 @@ test('known failed or cancelled attempt can retry the same saved order and verif
     $this->post(route('checkout.pay', $order->public_reference))->assertRedirect();
     expect(Order::count())->toBe(1)->and(Payment::count())->toBe(2)->and(Membership::count())->toBe(0);
     $payment = Payment::latest('id')->firstOrFail();
-    $data = ['merchantId' => 123, 'posId' => 456, 'sessionId' => $payment->provider_session_id, 'amount' => 12050, 'originAmount' => 12050,
-        'currency' => 'PLN', 'orderId' => 987654, 'methodId' => 25, 'statement' => 'retry test'];
-    $data['sign'] = hash('sha384', json_encode([...$data, 'crc' => 'fake-crc-secret']));
-    $notice = Przelewy24Notification::fromArray($data);
-    app(VerifyPrzelewy24Payment::class)->handle($notice);
-    app(VerifyPrzelewy24Payment::class)->handle($notice);
+    [$body, $signature] = PayU::notification($payment);
+    app(VerifyPayUPayment::class)->handle($body, $signature);
+    app(VerifyPayUPayment::class)->handle($body, $signature);
     $this->post(route('checkout.pay', $order->public_reference))->assertRedirect(route('checkout.show', $order->public_reference));
     $this->get(route('checkout.show', $order->public_reference))->assertInertia(fn (Assert $page) => $page->where('order.state', 'pending_activation')->where('order.paid', true));
     expect(Membership::count())->toBe(1)->and(DocumentDelivery::count())->toBe(1)->and(Membership::sole()->activated_at)->toBeNull();
-    Http::assertSentCount(3);
+    Http::assertSentCount(6);
 })->with(['failed', 'cancelled']);
 
 test('unknown or in-progress registration stays unresolved despite browser success or cancellation parameters', function (string $status) {
     $input = checkoutHttpInput();
-    Http::fake(['*' => Http::response(['data' => ['token' => 'token'], 'responseCode' => 0])]);
+    PayU::fake();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     Payment::sole()->forceFill(['status' => $status])->save();
     $order = Order::sole();
@@ -282,12 +281,12 @@ test('unknown or in-progress registration stays unresolved despite browser succe
         ->where('order.state', 'checking_payment')->where('order.canPay', false)->where('order.paid', false)->where('order.pdfUrl', null));
     $this->post(route('checkout.pay', $order->public_reference))->assertRedirect(route('checkout.show', $order->public_reference));
     expect(Order::sole()->status->value)->toBe('pending')->and(Membership::count())->toBe(0)->and(Payment::count())->toBe(1);
-    Http::assertSentCount(1);
+    Http::assertSentCount(2);
 })->with(['initiated', 'unknown']);
 
 test('three terminal attempts and stopped orders do not offer or initiate another payment', function (string $status) {
     $input = checkoutHttpInput();
-    Http::fake(['*' => Http::response(['data' => ['token' => 'token'], 'responseCode' => 0])]);
+    PayU::fake();
     $this->post(route('checkout.store'), $input)->assertRedirect();
     for ($attempt = 1; $attempt < 3; $attempt++) {
         Payment::latest('id')->firstOrFail()->forceFill(['status' => 'failed'])->save();
@@ -300,5 +299,5 @@ test('three terminal attempts and stopped orders do not offer or initiate anothe
         ->where('order.canPay', false)->where('order.paid', false)->where('order.pdfUrl', null));
     $this->post(route('checkout.pay', $order->public_reference))->assertRedirect(route('checkout.show', $order->public_reference));
     expect(Payment::count())->toBe(3)->and(Membership::count())->toBe(0);
-    Http::assertSentCount(3);
+    Http::assertSentCount(6);
 })->with(['pending', 'cancelled', 'failed']);

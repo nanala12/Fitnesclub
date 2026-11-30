@@ -33,7 +33,7 @@ export type CheckoutOrder = {
         | 'exhausted';
     paid: boolean;
     salesChannel: 'online' | 'reception';
-    paymentMethod: 'przelewy24' | 'cash' | 'card';
+    paymentMethod: 'payu' | 'przelewy24' | 'cash' | 'card';
     orderedAt: string;
     paidAt: string | null;
     startsOn: string | null;

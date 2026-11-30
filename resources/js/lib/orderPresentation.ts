@@ -14,6 +14,7 @@ export const orderTitles: Record<CheckoutOrder['state'], string> = {
 };
 export const salesChannels = { online: 'Online', reception: 'Recepcja' };
 export const paymentMethods = {
+    payu: 'PayU',
     przelewy24: 'Przelewy24',
     cash: 'Gotówka',
     card: 'Karta w recepcji',

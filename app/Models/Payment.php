@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * @property string|null $payu_environment
+ * @property string|null $payu_pos_id
  * @property string|null $provider_token
  * @property string|null $provider_session_id
  * @property string|null $p24_environment
@@ -38,7 +40,7 @@ class Payment extends Model
 
     use PreservesSalesHistory;
 
-    protected $hidden = ['provider_session_id', 'provider_transaction_id', 'provider_token', 'p24_environment', 'p24_merchant_id', 'p24_pos_id'];
+    protected $hidden = ['payu_environment', 'payu_pos_id', 'provider_session_id', 'provider_transaction_id', 'provider_token', 'p24_environment', 'p24_merchant_id', 'p24_pos_id'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -49,7 +51,7 @@ class Payment extends Model
     /** @return list<string> */
     public function immutableHistoryFields(): array
     {
-        return ['p24_environment', 'p24_merchant_id', 'p24_pos_id', 'registration_started_at', 'order_id', 'provider', 'method', 'amount_grosz', 'currency'];
+        return ['payu_environment', 'payu_pos_id', 'p24_environment', 'p24_merchant_id', 'p24_pos_id', 'registration_started_at', 'order_id', 'provider', 'method', 'amount_grosz', 'currency'];
     }
 
     /** @return list<string> */

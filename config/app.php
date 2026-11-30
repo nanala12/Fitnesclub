@@ -121,6 +121,9 @@ return [
     |
     */
 
+    // A public development tunnel must not load assets from localhost's Vite server.
+    'use_built_assets' => env('APP_USE_BUILT_ASSETS', false),
+
     'maintenance' => [
         'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
         'store' => env('APP_MAINTENANCE_STORE', 'database'),

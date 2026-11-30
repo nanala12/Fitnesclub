@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Tests\Support\PayU;
 
 uses(DatabaseMigrations::class);
 
@@ -19,9 +20,7 @@ beforeEach(function () {
     Mail::fake();
     Queue::fake();
     $this->travelTo(now()->setMicrosecond(0));
-    config(['payments.przelewy24' => ['enabled' => true, 'environment' => 'sandbox', 'live_enabled' => false,
-        'merchant_id' => 123, 'pos_id' => 456, 'api_key' => 'fake-api-secret', 'crc' => 'fake-crc-secret',
-        'return_url' => 'https://merchant.example.test/platnosc/powrot', 'status_url' => 'https://merchant.example.test/payments/przelewy24/notification']]);
+    PayU::configure();
 });
 
 afterEach(function () {
@@ -30,10 +29,10 @@ afterEach(function () {
 });
 
 test('diagnostics report disabled configuration without external access or writes', function () {
-    config(['payments.przelewy24.enabled' => false]);
+    config(['payments.payu.enabled' => false]);
     expect(Artisan::call('sales:diagnose'))->toBe(0);
     $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
-    expect($report['p24']['configuration_valid'])->toBeFalse()->and($report['p24']['external_connectivity'])->toBe('not_checked')
+    expect($report['payu']['configuration_valid'])->toBeFalse()->and($report['payu']['external_connectivity'])->toBe('not_checked')
         ->and($report['processes']['queue_worker'])->toBe('not_checked')->and($report['payments'])->toBe([]);
     Http::assertNothingSent();
     Mail::assertNothingSent();
@@ -42,8 +41,8 @@ test('diagnostics report disabled configuration without external access or write
 
 test('diagnostics expose bounded processing evidence without secrets contacts paths or exception details', function () {
     $order = Order::factory()->create();
-    $payment = Payment::factory()->create(['order_id' => $order->id, 'status' => 'unknown', 'provider_session_id' => 'private-provider-session',
-        'provider_token' => 'private-provider-token', 'p24_environment' => 'sandbox', 'p24_merchant_id' => 123, 'p24_pos_id' => 456,
+    $payment = Payment::factory()->create(['provider' => 'payu', 'method' => 'payu', 'order_id' => $order->id, 'status' => 'unknown', 'provider_session_id' => 'private-provider-session',
+        'provider_token' => 'private-provider-token', 'provider_transaction_id' => 'PAYU-TEST', 'payu_environment' => 'sandbox', 'payu_pos_id' => '456',
         'verification_attempts' => 2, 'verification_last_attempt_at' => now()->subMinute(), 'verification_failure_code' => 'exception holder@example.test']);
     $member = Membership::factory()->create(['order_id' => $order->id]);
     $delivery = DocumentDelivery::factory()->create(['membership_id' => $member->id, 'status' => 'processing', 'attempts_count' => 1,
@@ -53,8 +52,8 @@ test('diagnostics expose bounded processing evidence without secrets contacts pa
     expect(Artisan::call('sales:diagnose', ['--order' => $order->public_reference, '--limit' => 1]))->toBe(0);
     $output = Artisan::output();
     $report = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
-    expect($report['p24']['configuration_valid'])->toBeTrue()->and($report['p24']['sandbox'])->toBeTrue()
-        ->and($report['p24']['callback_path_matches'])->toBeTrue()->and($report['p24']['return_path_matches'])->toBeTrue()
+    expect($report['payu']['configuration_valid'])->toBeTrue()->and($report['payu']['sandbox'])->toBeTrue()
+        ->and($report['payu']['callback_path_matches'])->toBeTrue()->and($report['payu']['return_path_matches'])->toBeTrue()
         ->and($report['payments'][0]['can_reconcile'])->toBeTrue()->and($report['payments'][0]['verification_attempts'])->toBe(2)
         ->and($report['deliveries'][0]['processing_expired'])->toBeTrue()->and($report['deliveries'][0]['pdf_recorded'])->toBeTrue();
     foreach (['fake-api-secret', 'fake-crc-secret', 'private-provider-session', 'private-provider-token', 'holder@example.test', 'buyer@example.test', 'customer-name.pdf', $delivery->processing_token] as $private) {
@@ -69,7 +68,7 @@ test('diagnostics expose bounded processing evidence without secrets contacts pa
 test('diagnostics scope all sections and flag missing issuance without trying to repair it', function () {
     $missing = Order::factory()->paidAtReception()->create();
     $foreign = Order::factory()->create();
-    Payment::factory()->create(['order_id' => $foreign->id]);
+    Payment::factory()->create(['provider' => 'payu', 'method' => 'payu', 'order_id' => $foreign->id]);
     expect(Artisan::call('sales:diagnose', ['--order' => $missing->public_reference]))->toBe(0);
     $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
     expect($report['paid_orders_without_membership'])->toBe([$missing->id])->and($report['payments'])->toBe([])->and($report['deliveries'])->toBe([])
@@ -78,12 +77,12 @@ test('diagnostics scope all sections and flag missing issuance without trying to
 });
 
 test('namespace mismatches and terminal attempts cannot be reconciled and route mismatch is visible', function () {
-    config(['payments.przelewy24.status_url' => 'https://merchant.example.test/wrong']);
-    Payment::factory()->create(['status' => 'unknown', 'provider_session_id' => 'session', 'p24_environment' => 'sandbox', 'p24_merchant_id' => 999, 'p24_pos_id' => 456]);
-    Payment::factory()->create(['status' => 'failed', 'provider_session_id' => 'session-two', 'p24_environment' => 'sandbox', 'p24_merchant_id' => 123, 'p24_pos_id' => 456]);
+    config(['payments.payu.notify_url' => 'https://merchant.example.test/wrong']);
+    Payment::factory()->create(['provider' => 'payu', 'method' => 'payu', 'status' => 'unknown', 'provider_session_id' => 'session', 'p24_environment' => 'sandbox', 'p24_merchant_id' => 999, 'p24_pos_id' => 456]);
+    Payment::factory()->create(['provider' => 'payu', 'method' => 'payu', 'status' => 'failed', 'provider_session_id' => 'session-two', 'payu_environment' => 'sandbox', 'payu_pos_id' => '456']);
     expect(Artisan::call('sales:diagnose', ['--limit' => 1]))->toBe(0);
     $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
-    expect($report['p24']['callback_path_matches'])->toBeFalse()->and($report['payments'])->toHaveCount(1)->and($report['payments'][0]['can_reconcile'])->toBeFalse();
+    expect($report['payu']['callback_path_matches'])->toBeFalse()->and($report['payments'])->toHaveCount(1)->and($report['payments'][0]['can_reconcile'])->toBeFalse();
     Http::assertNothingSent();
 });
 

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Orders\CreateOnlineOrder;
-use App\Actions\Payments\InitiatePrzelewy24Payment;
+use App\Actions\Payments\InitiatePayUPayment;
 use App\Actions\PublicSite\PublicSiteContent;
 use App\Enums\OrderStatus;
 use App\Enums\SalesChannel;
@@ -11,8 +11,8 @@ use App\Exceptions\PaymentRegistrationException;
 use App\Http\Requests\CheckoutRequest;
 use App\Models\MembershipPlan;
 use App\Models\Order;
-use App\Services\Payments\Przelewy24Client;
-use App\Services\Payments\Przelewy24Configuration;
+use App\Services\Payments\PayUClient;
+use App\Services\Payments\PayUConfiguration;
 use App\Support\CheckoutAccess;
 use App\Support\OrderSummary;
 use App\Support\PlanPrice;
@@ -58,7 +58,7 @@ class CheckoutController extends Controller
     {
         $id = $request->validated('checkout_request_id');
         $this->access->requireRequest($request, $id);
-        Przelewy24Configuration::load()->returnUrlFor(str_repeat('0', 26));
+        PayUConfiguration::load()->returnUrlFor(str_repeat('0', 26));
         $order = $orders->handle($request->user(), $request->except('checkout_request_id'), $id);
 
         return $this->startPayment($order, $request);
@@ -107,9 +107,9 @@ class CheckoutController extends Controller
         try {
             // Null is safe only after current checkout creation or scoped guest access above.
             $actor = $order->purchaser_user_id === null ? null : $request->user();
-            $payment = app(InitiatePrzelewy24Payment::class)->handle($order->id, $actor);
+            $payment = app(InitiatePayUPayment::class)->handle($order->id, $actor, $request->ip());
 
-            $response = Inertia::location(app(Przelewy24Client::class)->redirectUrl($payment));
+            $response = Inertia::location(app(PayUClient::class)->redirectUrl($payment));
             $response->headers->add($this->privateHeaders());
 
             return $response;
@@ -126,7 +126,7 @@ class CheckoutController extends Controller
     private function available(): bool
     {
         try {
-            Przelewy24Configuration::load()->returnUrlFor(str_repeat('0', 26));
+            PayUConfiguration::load()->returnUrlFor(str_repeat('0', 26));
 
             return true;
         } catch (ValidationException) {

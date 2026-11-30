@@ -106,3 +106,6 @@ jobs:
 
       - name: Run isolated browser regression
         run: bash tests/Browser/run.sh
+
+      - name: Rehearse synthetic backup and restore
+        run: bash tests/Operations/backup-restore.sh

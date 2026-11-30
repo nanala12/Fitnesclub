@@ -7,7 +7,7 @@
 
 ## 1. Cel repozytorium
 
-Pojedyncze repozytorium aplikacji **ActiveFit**: publiczna strona klubu, CMS, panel administratora, panel pracownika, panel klienta, sprzedaż karnetów online (również bez konta), sprzedaż recepcyjna i integracja z Przelewy24. Nie tworzymy osobnego frontendowego SPA/API ani mikroserwisów. Istniejące podstawowe UX/UI stanowi punkt wyjścia — nie przepisujemy go bez potrzeby.
+Pojedyncze repozytorium aplikacji **ActiveFit**: publiczna strona klubu, CMS, panel administratora, panel pracownika, panel klienta, sprzedaż karnetów online (również bez konta), sprzedaż recepcyjna i integracja z PayU. Nie tworzymy osobnego frontendowego SPA/API ani mikroserwisów. Istniejące podstawowe UX/UI stanowi punkt wyjścia — nie przepisujemy go bez potrzeby.
 
 ## 2. Stos technologiczny
 
@@ -26,7 +26,7 @@ Pojedyncze repozytorium aplikacji **ActiveFit**: publiczna strona klubu, CMS, pa
 | Testy | Pest (PHP), Vitest (komponenty, jeśli potrzebne), Playwright (kluczowe E2E) | Pest CONFIRMED; Vitest i Playwright RECOMMENDED |
 | Format / analiza | Laravel Pint, ESLint, Prettier, Vue/TS typecheck | RECOMMENDED |
 | Queue | Laravel Queue (początkowo database), worker na produkcji | RECOMMENDED |
-| Płatności | Przelewy24 | CONFIRMED; integracja po konfiguracji sandbox |
+| Płatności | PayU | CONFIRMED; integracja po konfiguracji sandbox |
 | Pliki/PDF | Laravel Storage + Dompdf (TASK-031) | Dompdf 3.1.6 w lockfile; lokalny renderer bez zdalnych zasobów/skryptów, osobny prywatny dysk |
 | Język UI / czas | polski (`pl`), runtime i sesja MySQL `UTC`, daty biznesowe `Europe/Warsaw` | Implemented in TASK-002; `config('app.business_timezone')` for business dates |
 
@@ -130,7 +130,7 @@ To **katalogi docelowe**, nie wszystkie muszą istnieć po wygenerowaniu starter
 - **Identity & Access** — użytkownicy z kontem, pracownicy, administratorzy, role/policies.
 - **People / Holders** — osoba uprawniona do korzystania z karnetu; może nie mieć konta. Telefon nie jest unikatowym identyfikatorem.
 - **Catalog** — plany karnetów i ich wersjonowane warunki ofertowe.
-- **Sales / Payments** — zamówienie (w MVP dokładnie jeden karnet), kupujący (może różnić się od posiadacza), Przelewy24, gotówka/karta na recepcji.
+- **Sales / Payments** — zamówienie (w MVP dokładnie jeden karnet), kupujący (może różnić się od posiadacza), PayU, gotówka/karta na recepcji.
 - **Memberships** — nabyte karnety, terminy, limity wejść, historia, aktywacja.
 - **CMS** — regulamin, aktualności, galeria, cennik, kontakt, kafelki oferty, karuzela i grafik.
 - **Notifications / Documents** — e-mail po zakupie, PDF karnetu, mail powitalny pracownika.
@@ -144,7 +144,7 @@ To **katalogi docelowe**, nie wszystkie muszą istnieć po wygenerowaniu starter
 - Routes: nazewnictwo `public.*`, `account.*`, `staff.*`, `admin.*`, osobne middleware i Policies dla operacji wrażliwych.
 - Backend: `FormRequest` do walidacji, `Policy` do autoryzacji, `Action` dla logiki kupna/aktywacji/przedłużenia; kontroler koordynuje, nie implementuje reguł.
 - Jedna aplikacja, jedna baza danych. Nie tworzyć osobnego REST API na potrzeby Inertia bez konkretnego przypadku użycia.
-- Waluta: **integer w groszach (CONFIRMED)** dla wszystkich kwot w bazie, DTO i logice biznesowej (np. `price_grosz`, `total_grosz`). Nigdy `float` do obliczeń pieniężnych. Na granicy integracji z Przelewy24 stosuj jednostkę wymaganą przez API; przy formatowaniu PLN pokazuj dwie cyfry po przecinku.
+- Waluta: **integer w groszach (CONFIRMED)** dla wszystkich kwot w bazie, DTO i logice biznesowej (np. `price_grosz`, `total_grosz`). Nigdy `float` do obliczeń pieniężnych. Na granicy integracji z PayU stosuj jednostkę wymaganą przez API; przy formatowaniu PLN pokazuj dwie cyfry po przecinku.
 - Daty: instants transakcyjne UTC; reguły ważności w polskiej strefie i z testami 29/30/31, DST. `OD-01`: dla daty stanowiącej ostatni dzień miesiąca stosować ostatni dzień kolejnego miesiąca; szczegóły granicy ważności pozostają do zatwierdzenia. `OD-02`: przedłużenie czasowe po zakończeniu obecnego okresu, niewykorzystane wejścia dodawać do nowego pakietu; nie zakładać zachowania przy mieszanych typach. `OD-03` pozostaje otwarte.
 - Nazwy klas/zmiennych/komentarzy w kodzie po angielsku; teksty interfejsu po polsku.
 - Frontend nie jest źródłem autoryzacji; backend ogranicza dostęp do każdego widoku i działania.
@@ -184,7 +184,7 @@ MAIL_MAILER=log
 # P24_ENV=sandbox
 ```
 
-Zmienne P24 to **proponowany interfejs konfiguracji aplikacji**, nie potwierdzona lista zmiennych SDK. Właściwe parametry, podpisy i endpointy sprawdzić w aktualnej dokumentacji Przelewy24 podczas integracji. Nie umieszczać sekretów w `.env.example`, Git ani frontendzie. `.env` w `.gitignore`. Sprawdzić środowiskowy `APP_KEY`, logi, konfigurację cookie i nagłówki bezpieczeństwa.
+Zmienne P24 to **proponowany interfejs konfiguracji aplikacji**, nie potwierdzona lista zmiennych SDK. Właściwe parametry, podpisy i endpointy sprawdzić w aktualnej dokumentacji PayU podczas integracji. Nie umieszczać sekretów w `.env.example`, Git ani frontendzie. `.env` w `.gitignore`. Sprawdzić środowiskowy `APP_KEY`, logi, konfigurację cookie i nagłówki bezpieczeństwa.
 
 ## 8. Bezpieczeństwo i prywatność — wymagania repozytorium
 
@@ -209,7 +209,7 @@ Zmienne P24 to **proponowany interfejs konfiguracji aplikacji**, nie potwierdzon
 | CMS | element ukryty nie jest publiczny; niedozwolony upload zostaje odrzucony |
 | E-mail / PDF | wysyłka kierowana na ustalony adres; dokument nie jest dostępny publicznie |
 
-Preferować testy Feature dla zachowania biznesowego. Użyć fake queue/mail/storage w testach; integrację Przelewy24 testować na sandbox/staging. Nie wykorzystywać produkcyjnych danych klientów w fixture'ach.
+Preferować testy Feature dla zachowania biznesowego. Użyć fake queue/mail/storage w testach; integrację PayU testować na sandbox/staging. Nie wykorzystywać produkcyjnych danych klientów w fixture'ach.
 
 ## 10. CI, Git i jakość
 
@@ -312,3 +312,8 @@ Dodatkowo: `npm run lint`, `npm run types` / `typecheck` oraz skan zależności,
 **PDF po opłacie:** generujemy i wysyłamy także dla `pending_activation`. Zawiera imię i nazwisko posiadacza, dane planu i komunikat „Ważność rozpocznie się przy pierwszej wizycie w klubie”; **nie zawiera fikcyjnych dat**. Dla opłaconego przedłużenia ze znanym przyszłym okresem PDF pokazuje rzeczywiste daty. Nie wymagamy automatycznej drugiej wysyłki PDF po aktywacji; ewentualne późniejsze pobranie aktualnego PDF może uwzględniać ustalone daty. Błąd e-maila nie cofa zakupu ani nie tworzy nowego karnetu.
 
 **Granica stanów:** `orders/payments: paid` ≠ `memberships: active`. Statusy UI obejmują `awaiting_payment`, `pending_activation`, `scheduled` (przedłużenie) i `active`, a także `expired`/`exhausted` w odpowiednim kontekście. Faktyczną aktywację i wejście do klubu zapisujemy jako **różne zdarzenia**; odliczenie wejścia z karnetu limitowanego wymaga osobnej świadomej akcji, nawet jeśli odbywa się podczas tej samej wizyty.
+
+
+### Operator online — aktualizacja 2026-11-30
+
+Nowe zakupy używają PayU. Aktywna konfiguracja to `PAYU_*`, nie przykładowe zmienne poprzedniej integracji P24. Szczegóły i odbiór: [PayU](../operations/payu.md). Historyczne fragmenty o protokole P24 nie są instrukcją wdrażania nowych płatności.

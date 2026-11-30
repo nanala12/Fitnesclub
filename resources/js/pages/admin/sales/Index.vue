@@ -97,6 +97,7 @@ function reset() {
                 class="mt-2 min-h-11 w-full rounded-lg border p-2"
             >
                 <option value="">Wszystkie</option>
+                <option value="payu">PayU</option>
                 <option value="przelewy24">Przelewy24</option>
                 <option value="cash">Gotówka</option>
                 <option value="card">Karta w recepcji</option>

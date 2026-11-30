@@ -64,7 +64,7 @@ try {
             errors.push(message.params.exceptionDetails.text);
         if (message.method === 'Fetch.requestPaused') {
             const { requestId, request } = message.params;
-            if (request.url.startsWith('https://sandbox.przelewy24.pl/')) {
+            if (request.url.startsWith('https://secure.snd.payu.com/')) {
                 redirects.push(request.url);
                 await call('Fetch.fulfillRequest', {
                     requestId,
@@ -72,9 +72,7 @@ try {
                     responseHeaders: [
                         { name: 'Content-Type', value: 'text/html' },
                     ],
-                    body: Buffer.from('<h1>Mock Przelewy24</h1>').toString(
-                        'base64',
-                    ),
+                    body: Buffer.from('<h1>Mock PayU</h1>').toString('base64'),
                 });
             } else if (
                 request.url.startsWith(base) ||
@@ -177,7 +175,7 @@ try {
     await evaluate(
         `document.querySelector('button[type="submit"]').click(); document.querySelector('button[type="submit"]').click()`,
     );
-    await until(`location.hostname === 'sandbox.przelewy24.pl'`);
+    await until(`location.hostname === 'secure.snd.payu.com'`);
     let data = await state();
     assert.equal(data.orders, 1);
     assert.equal(data.payments, 1);
@@ -186,9 +184,7 @@ try {
     assert.equal(data.order.holder, 'holder@example.test');
     assert.equal(data.order.recipient, 'holder@example.test');
     assert.equal(data.order.account, null);
-    assert(
-        redirects.some((url) => url.endsWith('/trnRequest/browser-test-token')),
-    );
+    assert(redirects.some((url) => url.endsWith('/pay/browser-test-token')));
     await navigate(
         `/platnosc/powrot?zamowienie=${data.lastReference}&status=paid`,
     );
@@ -439,7 +435,7 @@ try {
     await evaluate(
         `document.cookie = 'checkout_test_gateway=; path=/'; document.querySelector('button[type="submit"]').click()`,
     );
-    await until(`location.hostname === 'sandbox.przelewy24.pl'`);
+    await until(`location.hostname === 'secure.snd.payu.com'`);
     assert.equal(
         (await state()).orders,
         failedOrders,

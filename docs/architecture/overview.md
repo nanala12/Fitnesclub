@@ -1,5 +1,8 @@
 # ActiveFit — Architecture Overview
 
+> Aktualizacja 2026-11-30: właścicielka zastąpiła Przelewy24 przez **PayU** dla nowych zakupów. Szczegóły: [konfiguracja i kontrakt PayU](../operations/payu.md). Wcześniejsze opisy P24 dotyczą historii poprzedniej integracji; reguły ACT-01, snapshotów i idempotencji pozostają obowiązujące.
+
+
 > **Version:** 1.0-draft  
 > **Date:** 2026-10-27  
 > **AI SDLC phase:** Solution Design  

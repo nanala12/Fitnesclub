@@ -146,7 +146,10 @@ const statuses: Record<string, string> = {
             </p>
             <p v-if="payment.confirmedAt" class="mt-2 text-sm">
                 Potwierdzono: {{ orderDate(payment.confirmedAt) }} ·
-                {{ payment.confirmedBy ?? 'Zweryfikowano przez Przelewy24' }}
+                {{
+                    payment.confirmedBy ??
+                    `Zweryfikowano przez ${paymentMethods[payment.method]}`
+                }}
             </p>
         </li>
     </ol>

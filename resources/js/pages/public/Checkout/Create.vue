@@ -333,8 +333,7 @@ function submit() {
                 >Przejdź do płatności →</ActionButton
             >
             <p class="mt-4 text-xs text-muted-foreground">
-                Płatność przez Przelewy24. Jedno zamówienie obejmuje jeden
-                karnet.
+                Płatność przez PayU. Jedno zamówienie obejmuje jeden karnet.
             </p>
         </aside>
     </form>

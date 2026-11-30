@@ -17,7 +17,10 @@ test('verification migration preserves historical payments constraints and provi
     expect(fn () => $migration->up())->toThrow(LogicException::class, 'Duplicate');
     DB::table('payments')->where('id', $duplicate->id)->delete();
     $migration->up();
-    expect($payment->fresh()->getAttributes())->toBe($before);
+    $after = $payment->fresh()->getAttributes();
+    ksort($before);
+    ksort($after);
+    expect($after)->toBe($before);
     expect(fn () => Payment::factory()->create(['p24_environment' => 'sandbox', 'p24_merchant_id' => 123, 'provider_transaction_id' => '987654']))->toThrow(QueryException::class);
     // Separate provider environments and merchant accounts are distinct transaction namespaces.
     Payment::factory()->create(['p24_environment' => 'production', 'p24_merchant_id' => 123, 'provider_transaction_id' => '987654']);

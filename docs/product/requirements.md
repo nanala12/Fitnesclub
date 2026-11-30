@@ -140,16 +140,16 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 
 | ID | Wymaganie | Priorytet | Status |
 |---|---|---|---|
-| PAY-001 | Operator płatności internetowych: Przelewy24. | MUST | CONFIRMED (D-10) |
+| PAY-001 | Operator płatności internetowych: PayU. | MUST | CONFIRMED (D-10) |
 | PAY-002 | System rejestruje zamówienie przed przekierowaniem do płatności. | MUST | PROPOSED |
 | PAY-003 | Po zweryfikowanym potwierdzeniu płatności powstaje opłacony karnet `pending_activation`; okres zaczyna się przy pierwszej wizycie posiadacza (ACT-01). | MUST | CONFIRMED |
-| PAY-004 | Obsługa powtórzonych powiadomień Przelewy24 jest idempotentna. | MUST | MUST — techniczne |
+| PAY-004 | Obsługa powtórzonych powiadomień PayU jest idempotentna. | MUST | MUST — techniczne |
 | PAY-005 | Na recepcji dopuszczamy płatność gotówką lub kartą. | MUST | CONFIRMED (D-08) |
 | PAY-006 | Historia zamówień identyfikuje kanał sprzedaży (`online`/`reception`) i metodę płatności (`przelewy24`/`cash`/`card`). | MUST | CONFIRMED |
 | PAY-007 | Nieudane, przerwane i niepewne płatności mają czytelne komunikaty; brak potwierdzenia nie wydaje karnetu, a retry nie dubluje wydania. | MUST | CONFIRMED |
 | PAY-008 | Polityka zwrotów i powiązane działania w systemie. | MUST | OPEN (D-10, D-17) |
 
-**AC-PAY-01** — Given Przelewy24 wyśle dwa identyczne prawidłowe potwierdzenia, When oba zostaną obsłużone, Then powstaje dokładnie jeden opłacony karnet oczekujący na pierwszą aktywację.  
+**AC-PAY-01** — Given PayU wyśle dwa identyczne prawidłowe potwierdzenia, When oba zostaną obsłużone, Then powstaje dokładnie jeden opłacony karnet oczekujący na pierwszą aktywację.
 **AC-PAY-02** — Given potwierdzenie jest niepoprawne lub niezgodne z kwotą/zamówieniem, When system je przetworzy, Then nie wydaje opłaconego karnetu i rejestruje błąd do diagnostyki.  
 **AC-PAY-03** — Given klient zapłaci na recepcji, When pracownik potwierdzi wybraną formę płatności i zapisze operację, Then system rejestruje sprzedaż z informacją o operatorze czynności.
 
@@ -248,7 +248,7 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 | BR-001 | Każdy karnet należy do jednego posiadacza, niezależnie od osoby płacącej. | CONFIRMED |
 | BR-002 | Jedno zamówienie = jeden karnet; jedna osoba może realizować wiele zamówień. | CONFIRMED |
 | BR-003 | Zakup i korzystanie z karnetu nie wymagają konta. | CONFIRMED |
-| BR-004 | Wydanie opłaconego karnetu online wymaga weryfikacji Przelewy24; aktywacja okresu wymaga pierwszej wizyty i uprawnionego pracownika. | CONFIRMED (ACT-01) |
+| BR-004 | Wydanie opłaconego karnetu online wymaga weryfikacji PayU; aktywacja okresu wymaga pierwszej wizyty i uprawnionego pracownika. | CONFIRMED (ACT-01) |
 | BR-005 | Przedłużony karnet czasowy rozpoczyna kolejny okres po zakończeniu obecnego, niezależnie od daty wcześniejszego zakupu; nie traci się pozostałych dni. | CONFIRMED (OD-02) |
 | BR-010 | Data końca włącznie: jeśli analogiczny numer dnia istnieje w następnym miesiącu, `expires_on = następny_miesiąc_ten_sam_dzień - 1 dzień`; jeśli nie istnieje, `expires_on = ostatni dzień następnego miesiąca`. Przykłady: 15.09→14.10, 30.04→29.05, 31.01.2027→28.02.2027, 28.02.2027→27.03.2027. Nie stosować automatycznego kotwiczenia „ostatniego dnia miesiąca”. | CONFIRMED (OD-01) |
 | BR-011 | Niewykorzystane wejścia z przedłużanego pakietu sumują się z nowo kupionymi wejściami. | CONFIRMED (OD-02) |
@@ -263,7 +263,7 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 |---|---|---|
 | NFR-001 | Walidacja wejścia i autoryzacja serwerowa każdego działania modyfikującego dane. | MUST |
 | NFR-002 | Ochrona danych osobowych, minimalizacja dostępu, zabezpieczenie eksportów i załączników PDF. | MUST |
-| NFR-003 | Weryfikacja podpisu/źródła i zgodności transakcji Przelewy24; idempotencja webhooków. | MUST |
+| NFR-003 | Weryfikacja podpisu/źródła i zgodności transakcji PayU; idempotencja webhooków. | MUST |
 | NFR-004 | Transakcje/locking dla jednoczesnego zużycia wejść i realizacji płatności. | MUST |
 | NFR-005 | Responsywne widoki, stany puste, błędów, ładowania i potwierdzenia operacji. | MUST |
 | NFR-006 | Publiczne strony z poprawnymi adresami, metadanymi i podstawową optymalizacją SEO. | MUST |
@@ -274,7 +274,7 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 
 ## 6. Scenariusze end-to-end (do testów akceptacyjnych)
 
-**E2E-01 — Zakup bez konta:** odwiedzający wybiera plan → opłaca Przelewy24 → potwierdzenie tworzy jeden karnet `pending_activation` → system wysyła PDF na e-mail → pracownik uruchamia okres przy pierwszej wizycie.
+**E2E-01 — Zakup bez konta:** odwiedzający wybiera plan → opłaca PayU → potwierdzenie tworzy jeden karnet `pending_activation` → system wysyła PDF na e-mail → pracownik uruchamia okres przy pierwszej wizycie.
 
 **E2E-02 — Zakup dla partnera:** kupujący zaznacza „Dla innej osoby” → podaje dane partnera → opłaca zamówienie → system rejestruje osobno kupującego i posiadacza → PDF wysyłany jest na wskazany adres e-mail.
 
@@ -348,3 +348,8 @@ Funkcjonalność jest gotowa, kiedy: (1) spełnia powiązane wymagania i AC; (2)
 ### Potwierdzone uzupełnienie CMS — widoczność grafiku (2026-11-20)
 
 Administrator może wyłączyć cały publiczny grafik. Po wyłączeniu znika przycisk „Grafik” z menu strony, także mobilnego, a bezpośrednie wejście na `/grafik` zwraca 404. Terminy i rodzaje zajęć pozostają dostępne w panelu i zachowują swoje ustawienia publikacji. Ponowne włączenie przywraca podstronę i odnośnik. Domyślnie grafik jest włączony. Jest to zatwierdzone uzupełnienie WEB-002/CMS-008.
+
+
+## Zmiana operatora płatności — 2026-11-30 (CONFIRMED)
+
+Właścicielka wybrała PayU zamiast Przelewy24. Nowe zamówienia online mają metodę `payu`; historyczne zamówienia/płatności Przelewy24 zachowują operatora, kwoty i historię. Nie przenosimy automatycznie oczekujących transakcji między operatorami. PAY-* i NFR-003 pozostają wymaganiami weryfikacji rzeczywistej opłaty, teraz przez PayU. Powrót przeglądarki nie potwierdza opłaty; dopiero zweryfikowany status COMPLETED pozwala wydać jeden karnet i zlecić PDF. Nowy karnet nadal oczekuje na pierwszą wizytę według ACT-01. Decyzja nie zatwierdza nowych zwrotów/anulowań przez personel, rat, płatności cyklicznych ani zmiany retencji.

@@ -23,7 +23,10 @@ test('registration migration preserves payment history and enforces unique provi
     DB::table('payments')->where('id', $payment->id)->update(['provider_session_id' => null]);
     $migration->up();
     $verificationMigration->up();
-    expect($payment->fresh()->getAttributes())->toBe($before);
+    $after = $payment->fresh()->getAttributes();
+    ksort($before);
+    ksort($after);
+    expect($after)->toBe($before);
     DB::table('payments')->where('id', $payment->id)->update(['provider_session_id' => $legacy]);
     expect(fn () => Payment::factory()->create(['provider_session_id' => $legacy]))->toThrow(QueryException::class);
     expect(fn () => DB::table('payments')->where('id', $payment->id)->update(['amount_grosz' => -1]))->toThrow(QueryException::class);

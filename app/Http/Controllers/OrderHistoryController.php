@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\PublicSite\PublicSiteContent;
 use App\Models\Order;
-use App\Services\Payments\Przelewy24Configuration;
+use App\Services\Payments\PayUConfiguration;
 use App\Support\OrderSummary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -47,7 +47,7 @@ class OrderHistoryController extends Controller
     private function available(): bool
     {
         try {
-            Przelewy24Configuration::load()->returnUrlFor(str_repeat('0', 26));
+            PayUConfiguration::load()->returnUrlFor(str_repeat('0', 26));
 
             return true;
         } catch (ValidationException) {

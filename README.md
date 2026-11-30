@@ -1,5 +1,7 @@
 # ActiveFit — repozytorium projektu
 
+> **Aktualizacja 2026-11-30:** nowe płatności obsługuje **PayU**. Aktualna konfiguracja i testy sandbox: [instrukcja PayU](docs/operations/payu.md). Starsze sekcje Przelewy24/P24 poniżej opisują poprzednią integrację i historię; nie konfiguruj według nich nowych zakupów. Nie przepisujemy dawnych transakcji na PayU.
+
 Aplikacja: Laravel + Inertia.js + Vue 3 + TypeScript + Tailwind CSS + MySQL.  
 Repozytorium: GitHub. Testy backendu: Pest. Płatności: Przelewy24.
 
@@ -623,3 +625,17 @@ Ostatni przegląd paczki: 2026-11-05. Szczegóły rozbieżności i decyzji znale
 Po pobraniu zmian zaktualizuj zależności przez `composer install`. Testy przeglądarkowe uruchom poleceniem `bash tests/Browser/run.sh --docker` (Chrome i Node na hoście, PHP w Dockerze) lub `bash tests/Browser/run.sh` przy lokalnym PHP 8.4. Skrypt korzysta wyłącznie z odrębnej, odtwarzanej bazy SQLite w `/tmp`, atrap płatności i poczty oraz portów 18080/19222. Nie uruchamiaj go równolegle z innym scenariuszem używającym tych portów.
 
 CI uruchamia także audyty Composer/npm i scenariusz Chrome. Testy z atrapami nie zastępują odbioru sandbox P24 i SMTP opisanego w TASK-034. Szczegóły i wyniki: [strategia testowania](docs/development/testing-strategy.md).
+
+## Hosting PHP i przekazanie (TASK-040)
+
+Instrukcja: [wdrożenie na hostingu z panelem](docs/operations/hosting-php.md). Zawiera profile staging/production, worker lub cron z blokadą, scheduler, prywatne pliki, backup/restore, monitoring, smoke i plan wycofania. Wskazany dostawca: The Camels; aktualny panel po przeniesieniu obsługi do LH.pl i możliwości pakietu wymagają potwierdzenia.
+
+Na skonfigurowanym stagingu: `php artisan deployment:check --target=staging --online-payments`. Komenda tylko czyta ustawienia i uprawnienia plików; kod 1 oznacza niezgodność konfiguracji, 2 niepoprawny cel. Nie testuje połączeń, nie wysyła poczty ani nie wykonuje migracji. Bez `--online-payments` dopuszcza wyłączony checkout. Lokalna konfiguracja developerska nie powinna przechodzić tego profilu.
+
+Próbę mechaniki kopii na danych fikcyjnych uruchamia `bash tests/Operations/backup-restore.sh` (Docker, lokalnie dostępny mysql:8.4). Test używa własnego kontenera bez sieci i wolumenów aplikacji. Właściwe wdrożenie i odtworzenie aplikacji na hostingu nadal wymagają osobnego odbioru.
+
+## PayU — aktywna integracja (2026-11-30)
+
+Checkout używa PayU OAuth i przekierowania do operatora. Callback `/payments/payu/notification` sprawdza podpis oraz zgodność odczytanego przez API zamówienia; tylko COMPLETED wydaje karnet i zleca PDF. Powrót przeglądarki nie ustala opłaty. Ważność nowego karnetu uruchamia personel przy pierwszej wizycie.
+
+Ustawienia `PAYU_*` pozostają wyłączone w `.env.example`. [Konfiguracja, test sandbox i odzyskiwanie](docs/operations/payu.md). Zmiana zawiera migrację `2026_11_30_000000_add_payu_payment_support`; przed użyciem checkoutu trzeba ją zastosować do właściwego środowiska. Nie kasuje historii. Przed wdrożeniem produkcyjnym wymagany jest backup i zatwierdzony odbiór.

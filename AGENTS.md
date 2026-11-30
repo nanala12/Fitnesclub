@@ -8,7 +8,7 @@
 
 ActiveFit is a **single Laravel application** using **Inertia.js + Vue 3**, with a public website, custom CMS, administrator and employee panels, customer account area, and gym membership sales (including guest checkout and purchases for other people).
 
-- **Confirmed:** Laravel, Inertia.js, Vue 3, Przelewy24 for online payments, cash/card at reception.
+- **Confirmed:** Laravel, Inertia.js, Vue 3, PayU for online payments, cash/card at reception.
 - **Confirmed tooling:** GitHub, TypeScript, Tailwind CSS, MySQL, Pest. **Recommended:** Pint, ESLint/Prettier, Playwright. Verify installed versions against lockfiles.
 - The UI language is **Polish**. Code, class names, variable names and code comments are **English**.
 - Preserve the existing UX/UI decisions and components. Write UX messages for the end user: clear actions, informative errors, empty states, mobile-first controls.
@@ -69,7 +69,7 @@ Do not report tests as passed unless actually run. Do not modify unrelated files
 - Staff locate holders primarily by phone number. **Phone and email must be unique within registered `users`**, after phone normalization, but may repeat across guest orders and across the account/guest boundary. Never use a globally unique phone constraint for guest purchaser/holder data.
 - Guest purchases remain separate from user accounts forever under the current scope: **no automatic or manual merging, claiming, or reassignment** of past guest purchases to a subsequently registered account. A new account may use contact details previously used for guest checkout if those details are not already registered in `users`.
 - Purchased terms and price need a historical snapshot; edits to the catalog must not rewrite past purchases.
-- Online payment may issue a pass only after **verified Przelewy24 confirmation**, never a browser redirect. The validity clock starts only at staff/admin first-visit activation (ACT-01). Duplicate/replayed callbacks must never create multiple memberships.
+- Online payment may issue a pass only after **verified PayU confirmation**, never a browser redirect. The validity clock starts only at staff/admin first-visit activation (ACT-01). Duplicate/replayed callbacks must never create multiple memberships.
 - Reception payment methods: **cash** and **card**. Record who performed the sale and subsequent corrections.
 - Membership use does not require QR scanning, entry gates or an external access-control integration.
 - Limited-entry passes require safe decrementing; **never allow negative remaining entries**, including concurrent requests.
@@ -93,9 +93,9 @@ Confirmed renewal behavior must be tested; do not invent rules for mixed or unre
 ## 7. Security and personal data
 
 - Apply least privilege: separate **admin**, **employee** and **customer** permissions through Policies/middleware; protect guest purchase status and PDF access with secure, scoped tokens or equivalent mechanisms.
-- Keep `.env`, secrets, P24 keys, passwords and personal data out of Git, logs and error messages. Update `.env.example` only with placeholders.
+- Keep `.env`, secrets, PayU keys, passwords and personal data out of Git, logs and error messages. Update `.env.example` only with placeholders.
 - Use Laravel session/CSRF protections and rate limits for login, checkout entry points, customer lookup and sensitive endpoints.
-- Verify P24 authenticity and transaction/order/amount/currency against server-side records. Enforce **idempotency and atomicity** inside database transactions, with uniqueness constraints or locks where needed.
+- Verify PayU authenticity and transaction/order/amount/currency against server-side records. Enforce **idempotency and atomicity** inside database transactions, with uniqueness constraints or locks where needed.
 - Generate sensitive PDFs into **private** storage; avoid publicly guessable file URLs and accidental retention of unnecessary customer data.
 - Record audit events for manual membership grants, entry uses/corrections, staff changes, and sensitive admin operations. Avoid logging unnecessary personal information.
 - Do not invent legal consent or privacy flows. Flag outstanding regulatory/legal decisions before production release.
@@ -107,7 +107,7 @@ Prefer Pest for PHP (if installed); complement with appropriate frontend and E2E
 Critical examples:
 
 - Guest checkout and checkout for **another person**: correct purchaser, holder and email recipient.
-- One order → one membership; repeated P24 notifications → **one** activation; invalid notifications → **none**.
+- One order → one membership; repeated PayU notifications → **one** activation; invalid notifications → **none**.
 - Failed/cancelled/pending payment cannot issue a pass or allow first-visit activation. Paid new passes remain `pending_activation` until a staff/admin visit action.
 - Cash/card sale and auditable staff identity.
 - Concurrent redemption of the final entry permits **only one** success.
@@ -134,7 +134,7 @@ Add Playwright/Vitest steps only if configured. Prefer targeted tests during imp
 - Make small, logically grouped changes. Preserve `composer.lock` and `package-lock.json` when dependencies change.
 - Use descriptive commits (e.g. `feat(memberships): add guest checkout`) and PRs referencing requirement IDs.
 - No automatic production migrations, destructive schema changes, real payment attempts or outbound production emails without explicit approval.
-- Keep separate `local`, `testing/CI`, `staging` and `production` configurations, with sandbox P24 outside production.
+- Keep separate `local`, `testing/CI`, `staging` and `production` configurations, with sandbox PayU outside production.
 - Confirm queues, worker, scheduler, backups and error monitoring in the deployment checklist.
 
 ## Potwierdzona reguła aktywacji — ACT-01 (2026-11-05)
@@ -172,3 +172,8 @@ A task is done only when:
 - For entry passes, record `used_at` UTC, staff actor, request id; protect remaining balance against concurrent updates.
 - Preserve old pass, payment, order and audit history after expiry; redact sensitive data in audit diffs.
 - Keep snapshot values and amount `integer` in grosz; never infer holder identity solely by phone.
+
+
+## Confirmed provider change — 2026-11-30
+
+The owner replaced Przelewy24 with PayU for new online purchases. PayU OAuth order creation and signed notifications plus authenticated order retrieval replace the old P24 protocol. Preserve historical P24 records and their labels; do not relabel or silently restart old pending orders with a different provider. Existing ACT-01, snapshot, idempotency, private PDF and purchaser/holder rules remain binding. Legacy P24 callback/reconciliation code exists only to finish historical attempts with separately configured legacy credentials.
