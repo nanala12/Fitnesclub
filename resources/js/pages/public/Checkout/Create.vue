@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { entryPassTerms } from '@/lib/membershipTerms';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 import PersonFields from '@/components/checkout/PersonFields.vue';
@@ -44,7 +45,7 @@ const canSubmit = computed(
 );
 const terms = (plan: CheckoutPlan) =>
     plan.kind === 'entries'
-        ? `${plan.includedEntries} wejść · bez ograniczenia czasowego`
+        ? entryPassTerms(plan.includedEntries, plan.durationMonths)
         : `Liczba miesięcy: ${plan.durationMonths}`;
 
 function submit() {
@@ -277,6 +278,13 @@ function submit() {
             <p class="mb-6 text-sm text-muted-foreground">
                 Opłacenie nie uruchamia ważności. Aktywację wykona pracownik lub
                 administrator w klubie.
+            </p>
+            <p
+                v-if="selected?.kind === 'entries'"
+                class="mt-3 text-sm text-muted-foreground"
+            >
+                Każdy zakup tworzy osobny karnet. Niewykorzystane wejścia nie
+                przechodzą do kolejnego pakietu.
             </p>
             <label
                 v-if="regulation"

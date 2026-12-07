@@ -36,7 +36,7 @@
             @else
                 <tr><td>Zakupiony pakiet wejść</td><td>{{ $document->includedEntries }}</td></tr>
                 <tr><td>Łączny limit wejść na tym karnecie</td><td>{{ $document->grantedEntries }}</td></tr>
-                <tr><td>Ograniczenie czasowe</td><td>Bez ograniczenia czasowego</td></tr>
+                <tr><td>Okres ważności</td><td>{{ $document->durationMonths === null ? 'Bez ograniczenia czasowego' : $document->durationMonths.' mies. od pierwszej wizyty' }}</td></tr>
             @endif
             <tr><td>Cena zakupu</td><td>{{ $document->priceLabel }}</td></tr>
             @if($document->startsOn !== null)

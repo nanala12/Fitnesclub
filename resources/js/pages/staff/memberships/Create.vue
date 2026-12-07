@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { entryPassTerms } from '@/lib/membershipTerms';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import PersonFields from '@/components/checkout/PersonFields.vue';
@@ -95,11 +96,21 @@ function save() {
             <p v-if="selected" class="mt-2 text-sm text-muted-foreground">
                 {{
                     selected.kind === 'entries'
-                        ? `${selected.includedEntries} wejść · bez ograniczenia czasowego`
+                        ? entryPassTerms(
+                              selected.includedEntries,
+                              selected.durationMonths,
+                          )
                         : `${selected.durationMonths} mies. · aktywacja przy pierwszej wizycie`
                 }}
             </p>
             <InputError :message="form.errors.membership_plan_id" />
+            <p
+                v-if="selected?.kind === 'entries'"
+                class="mt-2 text-sm text-muted-foreground"
+            >
+                Nowy zakup tworzy osobny karnet. Pozostałe wejścia nie są
+                przenoszone.
+            </p>
         </div>
         <fieldset>
             <legend class="mb-4 text-xl font-bold">Kupujący</legend>

@@ -134,7 +134,12 @@ const accountLink = computed(() =>
         <main
             id="main-content"
             tabindex="-1"
-            class="mx-auto w-full max-w-[1170px] flex-1 px-4 py-10 sm:px-5 sm:py-16"
+            class="w-full flex-1"
+            :class="
+                page.component === 'Welcome'
+                    ? ''
+                    : 'mx-auto max-w-[1170px] px-4 py-10 sm:px-5 sm:py-16'
+            "
         >
             <slot />
         </main>

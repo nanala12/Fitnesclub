@@ -70,7 +70,8 @@ class RedeemMembershipEntry
             }
             $snapshot = $membership->plan_snapshot;
             if ($snapshot !== $order->plan_snapshot || ($snapshot['snapshot_version'] ?? null) !== 1
-                || ($snapshot['kind'] ?? null) !== 'entries' || ($snapshot['duration_months'] ?? null) !== null
+                || ($snapshot['kind'] ?? null) !== 'entries'
+                || (($snapshot['duration_months'] ?? null) !== null && (! is_int($snapshot['duration_months']) || $snapshot['duration_months'] < 1 || $snapshot['duration_months'] > 65535 || $membership->expires_on === null))
                 || ! is_int($snapshot['included_entries'] ?? null) || $snapshot['included_entries'] < 1
                 || ($snapshot['price_grosz'] ?? null) !== $order->amount_grosz || ($snapshot['currency'] ?? null) !== $order->currency
                 || $membership->entries_granted === null || $membership->entries_remaining === null

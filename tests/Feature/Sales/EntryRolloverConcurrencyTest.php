@@ -32,14 +32,14 @@ afterEach(function () {
     }
 });
 
-test('rollover races preserve entries across purchases retries and simultaneous use', function (string $mode) {
+test('historically bound rollover races preserve entries across purchases retries and simultaneous use', function (string $mode) {
     if (DB::getDriverName() !== 'mysql') {
         $this->markTestSkipped('Rollover row-lock races require MySQL.');
     }
     $actors = User::factory()->employee()->count(2)->create();
     $plan = MembershipPlan::factory()->entries(8)->create();
-    $makeOrder = function () use ($actors, $plan): Order {
-        $order = Order::factory()->paidAtReception()->create(['membership_plan_id' => $plan->id, 'created_by_user_id' => $actors[0]->id]);
+    $makeOrder = function (?int $sourceId = null) use ($actors, $plan): Order {
+        $order = Order::factory()->paidAtReception()->create(['membership_plan_id' => $plan->id, 'created_by_user_id' => $actors[0]->id, 'renewal_source_membership_id' => $sourceId]);
         Payment::factory()->create(['order_id' => $order->id, 'provider' => 'reception', 'method' => 'cash', 'status' => 'confirmed', 'confirmed_at' => now(), 'confirmed_by_user_id' => $actors[0]->id]);
 
         return $order;
@@ -52,11 +52,11 @@ test('rollover races preserve entries across purchases retries and simultaneous 
     $useTarget = $source;
     $initialAdjustments = 0;
     if ($mode === 'tail-use') {
-        $useTarget = app(RenewPaidMembership::class)->handle($actors[0], $makeOrder()->id, $source->id);
+        $useTarget = app(RenewPaidMembership::class)->handle($actors[0], $makeOrder($source->id)->id, $source->id);
         $initialAdjustments = 2;
     }
-    $firstOrder = $makeOrder();
-    $secondOrder = $mode === 'duplicate' ? $firstOrder : $makeOrder();
+    $firstOrder = $makeOrder($source->id);
+    $secondOrder = $mode === 'duplicate' ? $firstOrder : $makeOrder($source->id);
     $barrier = tempnam(sys_get_temp_dir(), 'rollover-race-');
     unlink($barrier);
     $db = config('database.connections.mysql');

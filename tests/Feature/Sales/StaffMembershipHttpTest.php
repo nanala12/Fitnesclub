@@ -53,7 +53,7 @@ test('staff search normalizes phone and lists shared-phone holders separately wi
     $second = Order::factory()->create(['holder_first_name' => 'Jan', 'holder_phone' => '+48600111222']);
     Order::factory()->create(['holder_phone' => '+48600999888']);
     $this->actingAs($this->staff)->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page->has('results.data', 0));
-    $this->post(route('staff.memberships.search'), ['phone' => '0048 (600) 111-222'])->assertRedirect(route('staff.memberships.index'));
+    $this->post(route('staff.memberships.search'), ['phone' => '600 111 222'])->assertRedirect(route('staff.memberships.index'));
     $this->get(route('staff.memberships.index'))->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertInertia(fn (Assert $page) => $page->where('phone', '+48600111222')->where('results.total', 2)
             ->where('results.data.0.reference', $second->public_reference)->where('results.data.0.holderName', 'Jan Testowy')
@@ -152,7 +152,7 @@ test('receipt rejects forged financial fields account linking and stale catalog 
 
 test('search rejects malformed or incomplete phone without listing holders', function (mixed $phone) {
     $this->actingAs($this->staff)->post(route('staff.memberships.search'), ['phone' => $phone])->assertSessionHasErrors('phone');
-})->with(['600111222', 'abc', ['array']]);
+})->with(['60011122', '6001112222', 'abc', ['array']]);
 
 test('staff mutations retain CSRF protection', function () {
     $this->actingAs($this->staff);

@@ -52,6 +52,9 @@ function select(type: 'kategorie' | 'uslugi', item: AdminPriceItem) {
     form.clearErrors();
     confirmOpen.value = true;
 }
+function hasItems(item: AdminPriceItem): boolean {
+    return (item.plansCount ?? 0) + (item.servicesCount ?? 0) > 0;
+}
 function visibility(type: 'kategorie' | 'uslugi', item: AdminPriceItem) {
     form.clearErrors();
     form.revision = item.revision;
@@ -113,6 +116,40 @@ function visibility(type: 'kategorie' | 'uslugi', item: AdminPriceItem) {
                     {{ category.is_published ? 'Widoczna' : 'Ukryta' }} ·
                     Kolejność: {{ category.sort_order }}
                 </p>
+                <p class="text-sm text-muted-foreground">
+                    Przypisane karnety: {{ category.plansCount }} · Usługi:
+                    {{ category.servicesCount }} · Widoczne w cenniku:
+                    {{ category.visibleItemsCount }}
+                </p>
+                <p
+                    v-if="
+                        category.is_published &&
+                        category.visibleItemsCount === 0
+                    "
+                    class="text-sm text-muted-foreground"
+                >
+                    Kategoria pojawi się na stronie, gdy będzie zawierała
+                    widoczny karnet lub usługę.
+                </p>
+                <p
+                    v-if="hasItems(category)"
+                    class="text-sm text-muted-foreground"
+                >
+                    Aby usunąć kategorię, przenieś lub usuń przypisane pozycje.
+                    Ukryte karnety i usługi również należą do kategorii.
+                    <Link
+                        v-if="category.plansCount"
+                        :href="MembershipPlanController.index()"
+                        class="underline"
+                        >Przejdź do karnetów</Link
+                    >
+                    <a
+                        v-if="category.servicesCount"
+                        href="#services-title"
+                        class="ml-2 underline"
+                        >Przejdź do usług</a
+                    >
+                </p>
                 <div class="flex flex-wrap gap-2">
                     <Button as-child variant="outline"
                         ><Link
@@ -139,7 +176,7 @@ function visibility(type: 'kategorie' | 'uslugi', item: AdminPriceItem) {
                     ><ActionButton
                         v-if="category.key !== 'gym'"
                         variant="outline"
-                        :disabled="form.processing"
+                        :disabled="form.processing || hasItems(category)"
                         @click="select('kategorie', category)"
                         >Usuń</ActionButton
                     >

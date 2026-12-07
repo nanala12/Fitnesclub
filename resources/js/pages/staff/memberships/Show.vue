@@ -113,7 +113,7 @@ function submit() {
             <div v-if="order.entriesRemaining !== null">
                 <dt class="text-muted-foreground">Pozostałe wejścia</dt>
                 <dd>
-                    {{ order.entriesRemaining }} · bez ograniczenia czasowego
+                    {{ order.entriesRemaining }}
                 </dd>
             </div>
             <div v-if="activatedAt">

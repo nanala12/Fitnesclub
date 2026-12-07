@@ -183,7 +183,7 @@ test('invalid purchased snapshots cannot produce balances or passes', function (
     expectIssueBlocked($order, 'order');
 })->with([
     [['price_grosz' => 1]], [['snapshot_version' => 2]], [['kind' => 'unknown']], [['included_entries' => -1]],
-    [['included_entries' => 0]], [['duration_months' => 1]], [['included_entries' => '8']],
+    [['included_entries' => 0]], [['duration_months' => 0]], [['included_entries' => '8']],
     [['currency' => 'EUR']], [['name' => '']], [['kind' => 'time', 'duration_months' => 0, 'included_entries' => null]],
 ]);
 

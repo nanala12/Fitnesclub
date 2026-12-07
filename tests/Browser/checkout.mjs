@@ -116,7 +116,7 @@ try {
     };
     const fill = async (prefix, first, email) =>
         evaluate(`(() => {
-        const values = { '${prefix}-first-name': ${JSON.stringify(first)}, '${prefix}-last-name': 'Testowy', '${prefix}-email': ${JSON.stringify(email)}, '${prefix}-phone': '+48 600 111 222' };
+        const values = { '${prefix}-first-name': ${JSON.stringify(first)}, '${prefix}-last-name': 'Testowy', '${prefix}-email': ${JSON.stringify(email)}, '${prefix}-phone': '600 111 222' };
         for (const [id, value] of Object.entries(values)) {
             const input = document.getElementById(id); input.value = value; input.dispatchEvent(new Event('input', { bubbles: true }));
         }
@@ -129,11 +129,298 @@ try {
         deviceScaleFactor: 1,
         mobile: false,
     });
+    await navigate('/');
+    await until(
+        `!!document.querySelector('[aria-roledescription="karuzela"] h1')`,
+    );
+    for (const width of [1920, 1440, 768, 390, 320]) {
+        await call('Emulation.setDeviceMetricsOverride', {
+            width,
+            height: 900,
+            deviceScaleFactor: 1,
+            mobile: width < 768,
+        });
+        assert.equal(
+            await evaluate(
+                'document.documentElement.scrollWidth <= innerWidth',
+            ),
+            true,
+            'Homepage must not overflow the viewport',
+        );
+        const carouselHeight = await evaluate(
+            `document.querySelector('[aria-roledescription="karuzela"]').getBoundingClientRect().height`,
+        );
+        assert.equal(
+            await evaluate(`(() => {
+            const items = Array.from(document.querySelectorAll('section[aria-labelledby="news-title"] article'));
+            const strip = items[0].parentElement;
+            const container = strip.getBoundingClientRect();
+            const fullWidth = Math.abs(container.left) < 1 && Math.abs(container.right - document.documentElement.clientWidth) < 1;
+            const cards = items.length === 6 && items.every((item, index) => {
+                const bounds = item.getBoundingClientRect();
+                const image = item.firstElementChild.getBoundingClientRect();
+                const copy = item.lastElementChild.getBoundingClientRect();
+                return image.bottom <= copy.top + 1 && Math.abs(bounds.top - items[0].getBoundingClientRect().top) < 1
+                    && (index === 0 || items[index - 1].getBoundingClientRect().right <= bounds.left);
+            });
+            const allFit = innerWidth < 1280 || (items[0].getBoundingClientRect().left >= container.left && items.at(-1).getBoundingClientRect().right <= container.right + 1);
+            strip.scrollLeft = strip.scrollWidth;
+            const last = items.at(-1).getBoundingClientRect();
+            const reachable = last.right <= container.right + 1;
+            strip.scrollLeft = 0;
+            return fullWidth && cards && reachable && allFit;
+        })()`),
+            true,
+            'News cards must form a full-viewport horizontal strip with reachable later posts',
+        );
+        assert.equal(
+            await evaluate(`(() => {
+            const hero = document.querySelector('[aria-roledescription="karuzela"]').getBoundingClientRect();
+            const header = document.querySelector('header').getBoundingClientRect();
+            return Math.abs(hero.left) < 1 && Math.abs(hero.right - document.documentElement.clientWidth) < 1 && Math.abs(hero.top - header.bottom) < 1;
+        })()`),
+            true,
+            'Homepage carousel must span the viewport directly beneath the header',
+        );
+        assert.equal(
+            await evaluate(`(() => {
+            return ['pricing-title', 'contact-title'].every(id => {
+                const section = document.querySelector('section[aria-labelledby="' + id + '"]');
+                const bounds = section.getBoundingClientRect();
+                return Math.abs(bounds.left) < 1 && Math.abs(bounds.right - document.documentElement.clientWidth) < 1 && getComputedStyle(section).backgroundColor !== 'rgba(0, 0, 0, 0)';
+            });
+        })()`),
+            true,
+            'Membership and contact section backgrounds must span the viewport',
+        );
+        assert.equal(
+            await evaluate(`(() => {
+            const hero = document.querySelector('[aria-roledescription="karuzela"]');
+            const content = hero.querySelector('[aria-label="Treść slajdu"]');
+            const button = hero.querySelector('a');
+            const h = hero.getBoundingClientRect(), b = button.getBoundingClientRect();
+            return content.scrollHeight > content.clientHeight && b.top >= h.top && b.bottom <= h.bottom && b.left >= h.left && b.right <= h.right && button.offsetHeight >= 48;
+        })()`),
+            true,
+            'Long slide text must scroll while the complete offer button stays visible',
+        );
+        await evaluate(
+            `document.querySelector('[aria-label="Następny slajd"]').click()`,
+        );
+        await until(
+            `document.querySelector('[aria-roledescription="karuzela"] h1').textContent.includes('Zaplanuj')`,
+        );
+        assert.equal(
+            await evaluate(
+                `document.querySelector('[aria-roledescription="karuzela"]').getBoundingClientRect().height`,
+            ),
+            carouselHeight,
+        );
+        await evaluate(
+            `document.querySelector('[aria-label="Poprzedni slajd"]').click()`,
+        );
+        await until(
+            `document.querySelector('[aria-roledescription="karuzela"] h1').textContent.includes('Ruch')`,
+        );
+        const shot = await call('Page.captureScreenshot', {
+            captureBeyondViewport: false,
+        });
+        await writeFile(
+            `/tmp/activefit-home-modern-${width}.png`,
+            Buffer.from(shot.data, 'base64'),
+        );
+    }
+    await evaluate(
+        `document.querySelector('[aria-label="Treść slajdu"]').focus()`,
+    );
+    await call('Input.dispatchKeyEvent', {
+        type: 'keyDown',
+        key: 'ArrowRight',
+        code: 'ArrowRight',
+    });
+    await call('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: 'ArrowRight',
+        code: 'ArrowRight',
+    });
+    await until(
+        `document.querySelector('[aria-roledescription="karuzela"] h1').textContent.includes('Zaplanuj')`,
+    );
+    await evaluate(
+        `document.querySelector('[aria-roledescription="karuzela"] a').click()`,
+    );
+    await until(
+        `location.pathname === '/oferta' && !!document.querySelector('main h1')`,
+    );
+    assert.equal(
+        await evaluate(`document.querySelectorAll('main h3').length`),
+        8,
+    );
+    await navigate('/');
+    await until(`document.querySelectorAll('#oferta h3').length === 6`);
+    await evaluate(
+        `document.querySelector('#oferta a[href$="/oferta"]').click()`,
+    );
+    await until(
+        `location.pathname === '/oferta' && document.querySelectorAll('main h3').length === 8`,
+    );
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 1440,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+    });
+    await navigate('/register');
+    await until(`!!document.getElementById('phone')`);
+    await evaluate(
+        `(() => { const input = document.getElementById('phone'); input.value = '555 334 333'; input.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+    );
+    assert.equal(
+        await evaluate(
+            `new FormData(document.querySelector('form')).get('phone')`,
+        ),
+        '555 334 333',
+    );
+    assert.equal(
+        await evaluate(`document.getElementById('phone').inputMode`),
+        'numeric',
+    );
     await navigate('/login');
     await until(`!!document.querySelector('form')`);
     await evaluate(`fetch('/__checkout_test/login-admin', { method: 'POST' })`);
+    await navigate('/admin/cennik');
+    await until(`!!document.getElementById('categories-title')`);
+    assert.equal(
+        await evaluate(`(() => {
+        const category = Array.from(document.querySelectorAll('section[aria-labelledby="categories-title"] article')).find(item => item.querySelector('h3').textContent.trim() === 'Zabiegi');
+        const button = Array.from(category.querySelectorAll('button')).find(item => item.textContent.trim() === 'Usuń');
+        return button.disabled && category.textContent.includes('Przypisane karnety: 1') && category.textContent.includes('Widoczne w cenniku: 0')
+            && category.textContent.includes('Ukryte karnety i usługi') && !!category.querySelector('a[href*="/admin/karnety"]');
+    })()`),
+        true,
+        'Hidden assignments must be explained before attempting category deletion',
+    );
     await navigate('/admin');
     await until(`!!document.querySelector('[data-metric="active"]')`);
+    // Grouped administrator menu preserves all destinations and works with keyboard/mobile.
+    assert.equal(
+        await evaluate(`document.querySelectorAll('aside nav details').length`),
+        4,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
+        ),
+        18,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('aside nav details[open]').length`,
+        ),
+        1,
+    );
+    await evaluate(`document.querySelectorAll('aside nav summary')[1].focus()`);
+    await call('Input.dispatchKeyEvent', {
+        type: 'keyDown',
+        key: ' ',
+        code: 'Space',
+        windowsVirtualKeyCode: 32,
+        text: ' ',
+    });
+    await call('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: ' ',
+        code: 'Space',
+        windowsVirtualKeyCode: 32,
+    });
+    await until(`document.querySelectorAll('aside nav details')[1].open`);
+    const offeringMenuHref = await evaluate(
+        `[...document.querySelectorAll('nav[aria-label="Menu panelu"] a')].find((a) => a.textContent.includes('Kafelki oferty')).getAttribute('href')`,
+    );
+    await evaluate(
+        `[...document.querySelectorAll('nav[aria-label="Menu panelu"] a')].find((a) => a.textContent.includes('Kafelki oferty')).click()`,
+    );
+    await until(
+        `location.pathname === ${JSON.stringify(new URL(offeringMenuHref, base).pathname)}`,
+    );
+    await until(
+        `document.querySelector('aside nav a[aria-current="page"]')?.textContent.includes('Kafelki oferty')`,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('aside nav details')[1].open`,
+        ),
+        true,
+    );
+    const createOfferingHref = await evaluate(
+        `[...document.querySelectorAll('main a')].find((a) => a.textContent.includes('Dodaj'))?.getAttribute('href')`,
+    );
+    assert.ok(createOfferingHref, 'Offering create destination is required');
+    await navigate(createOfferingHref);
+    await until(`!!document.querySelector('form')`);
+    await until(
+        `document.querySelector('aside nav a[aria-current="page"]')?.textContent.includes('Kafelki oferty')`,
+    );
+    await navigate('/admin');
+    await until(`!!document.querySelector('[data-metric="active"]')`);
+    const groupedMenuShot = await call('Page.captureScreenshot', {
+        captureBeyondViewport: true,
+    });
+    await writeFile(
+        '/tmp/activefit-admin-menu-desktop.png',
+        Buffer.from(groupedMenuShot.data, 'base64'),
+    );
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: true,
+    });
+    await evaluate(
+        `document.querySelector('button[aria-label="Otwórz menu"]').click()`,
+    );
+    await until(`!!document.querySelector('[role="dialog"] nav')`);
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('[role="dialog"] nav details').length`,
+        ),
+        4,
+    );
+    await evaluate(
+        `[...document.querySelectorAll('[role="dialog"] summary')].find((summary) => summary.textContent.includes('Administracja')).click()`,
+    );
+    await until(
+        `document.querySelector('[role="dialog"]')?.getAnimations({ subtree: true }).every((animation) => animation.playState !== 'running')`,
+    );
+    const groupedMobileShot = await call('Page.captureScreenshot', {
+        captureBeyondViewport: true,
+    });
+    await writeFile(
+        '/tmp/activefit-admin-menu-mobile.png',
+        Buffer.from(groupedMobileShot.data, 'base64'),
+    );
+    const auditMenuHref = await evaluate(
+        `[...document.querySelectorAll('[role="dialog"] nav a')].find((a) => a.textContent.includes('Historia zmian')).getAttribute('href')`,
+    );
+    await evaluate(
+        `[...document.querySelectorAll('[role="dialog"] nav a')].find((a) => a.textContent.includes('Historia zmian')).click()`,
+    );
+    await until(
+        `!document.querySelector('[role="dialog"]') && location.pathname === ${JSON.stringify(new URL(auditMenuHref, base).pathname)}`,
+    );
+    assert.equal(
+        await evaluate('document.documentElement.scrollWidth <= innerWidth'),
+        true,
+    );
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 1440,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+    });
+    await navigate('/admin');
+    await until(`!!document.querySelector('[data-metric="active"]')`);
+
     assert.equal(
         await evaluate(
             `document.querySelector('[data-metric="active"]').textContent.trim()`,
@@ -149,6 +436,56 @@ try {
     await evaluate(`fetch('/logout', { method: 'POST' })`);
     await navigate('/cennik');
     await until(`!!document.querySelector('a[href*="/kup-karnet?plan="]')`);
+    assert.equal(
+        await evaluate(`(() => {
+        const categories = Array.from(document.querySelectorAll('[data-category]')).map(el => el.dataset.category);
+        const filters = Array.from(document.querySelectorAll('[data-filter]')).map(el => el.dataset.filter);
+        return !filters.includes('care') && !filters.includes('training') && filters.length === categories.length + 1
+            && filters.filter(value => value !== 'all').every(value => categories.includes(value));
+    })()`),
+        true,
+        'Public filters must omit empty categories and categories with only hidden assignments',
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('[data-category]').length === 4 && document.querySelectorAll('[data-filter]').length === 5`,
+        ),
+        true,
+        'Pricing starts with four categories and the All filter',
+    );
+    await evaluate(
+        `document.querySelector('button[aria-controls="price-category-filters price-categories"]').click()`,
+    );
+    await until(`document.querySelectorAll('[data-category]').length === 6`);
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('[data-filter]').length === 7 && document.querySelector('button[aria-expanded="true"][aria-controls="price-category-filters price-categories"]') !== null`,
+        ),
+        true,
+    );
+    await evaluate(
+        `document.querySelector('[data-filter="browser-5"]').click()`,
+    );
+    await until(
+        `document.querySelectorAll('[data-category]').length === 1 && document.querySelector('[data-category="browser-5"]') !== null`,
+    );
+    await evaluate(
+        `document.querySelector('button[aria-controls="price-category-filters price-categories"]').click()`,
+    );
+    await until(`document.querySelectorAll('[data-category]').length === 4`);
+    assert.equal(
+        await evaluate(
+            `document.querySelector('[data-filter="all"]').getAttribute('aria-pressed') === 'true' && document.querySelector('button[aria-controls="price-category-filters price-categories"]').getAttribute('aria-expanded') === 'false'`,
+        ),
+        true,
+        'Collapsing a later selection returns to the first four categories',
+    );
+    assert.equal(
+        await evaluate(
+            `document.getElementById('popular-plans-title') === null && !document.querySelector('main').textContent.includes('Najpopularniejsze karnety')`,
+        ),
+        true,
+    );
     await evaluate(
         `document.querySelector('a[href*="/kup-karnet?plan="]').click()`,
     );
@@ -556,7 +893,7 @@ try {
     await navigate('/recepcja/karnety');
     await until(`!!document.getElementById('holder-search')`);
     await evaluate(
-        `(() => { const field = document.getElementById('holder-search'); field.value = '0048 600 111 222'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+        `(() => { const field = document.getElementById('holder-search'); field.value = '600 111 222'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
     );
     await evaluate(`document.querySelector('button[type="submit"]').click()`);
     await until(`document.querySelectorAll('article').length >= 2`);
@@ -612,7 +949,7 @@ try {
         `document.querySelectorAll('article').length > 0 && [...document.querySelectorAll('article')].every((row) => row.textContent.includes('Karta w recepcji'))`,
     );
     await evaluate(
-        `(() => { const field = document.getElementById('sales-phone'); field.value = '0048 600 111 222'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+        `(() => { const field = document.getElementById('sales-phone'); field.value = '600 111 222'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
     );
     await evaluate(
         `document.querySelectorAll('form')[1].querySelector('button[type="submit"]').click()`,
@@ -725,6 +1062,40 @@ try {
         ),
         '881,00 zł',
     );
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 1440,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+    });
+    assert.equal(
+        await evaluate('document.documentElement.scrollWidth <= innerWidth'),
+        true,
+    );
+    const modernDashboardDesktop = await call('Page.captureScreenshot', {
+        captureBeyondViewport: true,
+    });
+    await writeFile(
+        '/tmp/activefit-dashboard-modern-desktop.png',
+        Buffer.from(modernDashboardDesktop.data, 'base64'),
+    );
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: true,
+    });
+    assert.equal(
+        await evaluate('document.documentElement.scrollWidth <= innerWidth'),
+        true,
+    );
+    const modernDashboardMobile = await call('Page.captureScreenshot', {
+        captureBeyondViewport: true,
+    });
+    await writeFile(
+        '/tmp/activefit-dashboard-modern-mobile.png',
+        Buffer.from(modernDashboardMobile.data, 'base64'),
+    );
     await evaluate(
         `(() => { for (const [id, value] of [['sales-from', '2000-01-01'], ['sales-to', '2000-01-02']]) { const input = document.getElementById(id); input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); } })()`,
     );
@@ -754,12 +1125,39 @@ try {
         '/tmp/activefit-admin-dashboard-mobile.png',
         Buffer.from(dashboardShot.data, 'base64'),
     );
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 320,
+        height: 740,
+        deviceScaleFactor: 1,
+        mobile: true,
+    });
+    assert.equal(
+        await evaluate('document.documentElement.scrollWidth <= innerWidth'),
+        true,
+    );
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: true,
+    });
     // Publication must sanitize stored content and keep its confirmation boundary.
     await navigate('/admin/cms/regulamin/nowa-wersja');
     await until(`!!document.querySelector('[contenteditable="true"]')`);
+    const regulationMarkup =
+        '<h2>Regulamin regresyjny</h2>\n\n<ol>\n<li>\nPierwszy punkt regulaminu.\n</li>\n<li>\nDrugi punkt.<br>Kolejna linia punktu.\n</li>\n</ol>\n<script>window.__cmsXss = true</script><a href="javascript:alert(1)">Treść testowa</a>';
     await evaluate(
-        `(() => { const editor = document.querySelector('[contenteditable="true"]'); editor.innerHTML = '<h2>Regulamin regresyjny</h2><script>window.__cmsXss = true</script><a href="javascript:alert(1)">Treść testowa</a>'; editor.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+        `(() => { const editor = document.querySelector('[contenteditable="true"]'); editor.innerHTML = ${JSON.stringify(regulationMarkup)}; editor.dispatchEvent(new Event('input', { bubbles: true })); })()`,
     );
+    const firstRegulationLineOffset = () =>
+        evaluate(`(() => {
+        const item = document.querySelector('.rich-text ol > li');
+        const text = item.firstChild;
+        const offset = text.textContent.indexOf('Pierwszy');
+        const range = document.createRange(); range.setStart(text, offset); range.setEnd(text, offset + 1);
+        return range.getBoundingClientRect().top - item.getBoundingClientRect().top;
+    })()`);
+    const editorLineOffset = await firstRegulationLineOffset();
     await evaluate(`document.querySelector('button[type="submit"]').click()`);
     await until(`!!document.querySelector('[role="dialog"]')`);
     await until(
@@ -789,7 +1187,25 @@ try {
     await dialogButton('Opublikuj regulamin');
     await until(`!document.querySelector('[role="dialog"]')`);
     await navigate('/regulamin');
-    await until(`document.body.textContent.includes('Regulamin regresyjny')`);
+    await until(
+        `location.pathname === '/regulamin' && document.querySelectorAll('.rich-text ol > li').length === 2`,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('.rich-text ol > li').length`,
+        ),
+        2,
+    );
+    assert.equal(
+        Math.abs((await firstRegulationLineOffset()) - editorLineOffset) < 1,
+        true,
+        'HTML formatting newlines must not move numbered-list text below its marker after publication',
+    );
+    assert.equal(
+        await evaluate(`!!document.querySelector('.rich-text li br')`),
+        true,
+        'Explicit line breaks must remain available',
+    );
     assert.equal(
         await evaluate(
             `!!document.querySelector('a[href^="javascript:"]') || window.__cmsXss === true`,
@@ -805,12 +1221,117 @@ try {
         true,
     );
 
+    // Administrator retains the full operational menu after opening personal pages.
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 1440,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+    });
+    await navigate('/admin');
+    await until(`!!document.querySelector('[data-metric="active"]')`);
+    await evaluate(
+        `(() => { const link = document.querySelector('aside a[href$="/settings/profile"]'); link.closest('details').open = true; link.click(); })()`,
+    );
+    await until(`!!document.getElementById('first_name')`);
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
+        ),
+        18,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelector('aside a[href$="/settings/profile"]').getAttribute('aria-current')`,
+        ),
+        'page',
+    );
+    const administratorMenu = await evaluate(
+        `Array.from(document.querySelectorAll('nav[aria-label="Menu panelu"] a'), link => ({path: new URL(link.href).pathname, label: link.textContent.trim()}))`,
+    );
+    for (const item of administratorMenu) {
+        await navigate(item.path);
+        await until(
+            `location.pathname === ${JSON.stringify(item.path)} && document.querySelectorAll('nav[aria-label="Menu panelu"] a').length === 18`,
+        );
+        assert.deepEqual(
+            await evaluate(
+                `Array.from(document.querySelectorAll('nav[aria-label="Menu panelu"] a'), link => ({path: new URL(link.href).pathname, label: link.textContent.trim()}))`,
+            ),
+            administratorMenu,
+            `Administrator menu changed on ${item.path}`,
+        );
+    }
+    for (const path of [
+        '/settings/appearance',
+        '/moje-karnety',
+        '/moje-zamowienia',
+        '/settings/profile',
+    ]) {
+        await navigate(path);
+        await until(
+            `!!document.querySelector('aside a[href$="/admin/pracownicy"]')`,
+        );
+        assert.equal(
+            await evaluate(
+                `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
+            ),
+            18,
+        );
+    }
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: true,
+    });
+    await evaluate(
+        `document.querySelector('button[aria-label="Otwórz menu"]').click()`,
+    );
+    await until(
+        `!!document.querySelector('[role="dialog"] nav a[href$="/admin/pracownicy"]')`,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('[role="dialog"] nav a').length`,
+        ),
+        18,
+    );
+    await call('Input.dispatchKeyEvent', {
+        type: 'keyDown',
+        key: 'Escape',
+        code: 'Escape',
+    });
+    await call('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: 'Escape',
+        code: 'Escape',
+    });
+    await until(`!document.querySelector('[role="dialog"]')`);
+
     // Update only the current profile; email changes are intentionally outside this synthetic flow.
     await evaluate(
         `fetch('/__checkout_test/login-customer', { method: 'POST' })`,
     );
     await navigate('/settings/profile');
     await until(`!!document.getElementById('first_name')`);
+    assert.equal(
+        await evaluate(
+            `/^[1-9][0-9]{8}$/.test(document.getElementById('phone').value)`,
+        ),
+        true,
+        'Existing Polish account phones must be displayed without the country prefix',
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
+        ),
+        4,
+    );
+    assert.equal(
+        await evaluate(`!!document.querySelector('aside a[href$="/admin"]')`),
+        false,
+    );
     await evaluate(
         `(() => { const field = document.getElementById('first_name'); field.value = 'AlicjaRegresja'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
     );
@@ -826,6 +1347,18 @@ try {
     // Redeem the last remaining entry through the UI, then confirm it is unavailable.
     const receiptReference = (await state()).lastReference;
     await evaluate(`fetch('/__checkout_test/login-staff', { method: 'POST' })`);
+    await navigate('/settings/profile');
+    await until(`!!document.getElementById('first_name')`);
+    assert.equal(
+        await evaluate(
+            `!!document.querySelector('aside a[href$="/recepcja/karnety"]')`,
+        ),
+        true,
+    );
+    assert.equal(
+        await evaluate(`!!document.querySelector('aside a[href$="/admin"]')`),
+        false,
+    );
     await navigate(`/recepcja/karnety/${receiptReference}`);
     await until(`document.body.textContent.includes('Odlicz jedno wejście')`);
     while ((await state()).latestMembership.balance > 0) {

@@ -13,7 +13,9 @@ return [
         'string' => 'Pole :attribute może zawierać maksymalnie :max znaków.',
     ],
     'custom' => [
-        'phone' => ['regex' => 'Podaj numer z kierunkowym kraju, np. +48 600 700 800.'],
+        'phone' => ['regex' => 'Podaj 9 cyfr numeru telefonu, np. 555 334 333.'],
+        'purchaser.phone' => ['regex' => 'Podaj 9 cyfr numeru telefonu, np. 555 334 333.'],
+        'holder.phone' => ['regex' => 'Podaj 9 cyfr numeru telefonu, np. 555 334 333.'],
         'email' => [
             'unique' => 'Ten adres e-mail jest już używany. Podaj inny.',
         ],

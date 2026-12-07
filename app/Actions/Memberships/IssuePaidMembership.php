@@ -85,7 +85,7 @@ class IssuePaidMembership
         $entries = $snapshot['included_entries'] ?? null;
         $validTerms = match ($kind) {
             PlanKind::Time => is_int($months) && $months >= 1 && $months <= 65535 && $entries === null,
-            PlanKind::Entries => $months === null && is_int($entries) && $entries >= 1 && $entries <= 4294967295,
+            PlanKind::Entries => ($months === null || (is_int($months) && $months >= 1 && $months <= 65535)) && is_int($entries) && $entries >= 1 && $entries <= 4294967295,
             default => false,
         };
         if (! $validTerms || ! array_key_exists('included_entries', $snapshot) || ! array_key_exists('duration_months', $snapshot)

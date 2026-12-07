@@ -4,14 +4,16 @@ withDefaults(defineProps<{ inverse?: boolean }>(), { inverse: false });
 
 <template>
     <span
-        class="text-[27px] leading-none font-extrabold tracking-[-1.5px] whitespace-nowrap"
-        >active<span
-            :class="
-                inverse
-                    ? 'text-[#b9a99b]'
-                    : 'text-[#88776a] dark:text-[#c2afa0]'
-            "
-            >fit.</span
-        ></span
+        class="inline-flex shrink-0 items-center"
+        :class="inverse ? '' : 'rounded-md bg-sidebar px-2 py-1'"
     >
+        <img
+            src="/images/activefit-logo.png"
+            alt="ActiveFit — Fitness Klub"
+            width="185"
+            height="90"
+            class="block h-12 w-auto"
+            decoding="async"
+        />
+    </span>
 </template>

@@ -78,7 +78,7 @@ function save() {
                     :error="form.errors[field.key]"
                     :hint="
                         field.key === 'contact_phone'
-                            ? 'Numer z prefiksem kraju, np. +48. Spacje i myślniki zostaną usunięte.'
+                            ? 'Wpisz 9 cyfr, np. 555 334 333.'
                             : field.key === 'map_url'
                               ? 'Wklej odnośnik HTTPS do lokalizacji klubu, bez kodu osadzanej mapy.'
                               : undefined

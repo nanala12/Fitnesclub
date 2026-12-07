@@ -74,7 +74,7 @@ test('news pagination and homepage teaser use only published posts', function ()
     }
     $this->get(route('public.news.index'))->assertInertia(fn (Assert $page) => $page->has('posts.data', 9)->where('posts.total', 12)->where('posts.data.0.title', 'Post 1'));
     $this->get(route('public.news.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('posts.data', 3));
-    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('news', 3));
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('news', 6)->where('news.0.title', 'Post 1')->where('news.5.title', 'Post 6'));
 });
 
 test('gallery hides unpublished categories and preserves category context in pagination', function () {
@@ -194,4 +194,15 @@ test('offer detail uses safe image DTO plain text and escaped canonical SEO', fu
     $tile = OfferTile::forceCreate(['title' => '<script>Title</script>', 'short_description' => '<p>Opis</p><img src=x onerror=alert(1)>', 'media_asset_id' => publicAsset()->id, 'is_published' => true, 'link_url' => 'javascript:alert(1)']);
     $this->get(route('public.offer.show', $tile->id))->assertInertia(fn (Assert $page) => $page->where('offer.description', 'Opis')->where('offer.nextHref', null)->where('seo.canonical', 'https://club.example/oferta/'.$tile->id)->missing('offer.image.path')->missing('offer.image.disk'));
     $this->get(route('public.offer.show', $tile->id))->assertDontSee('<title data-inertia=""><script>', false);
+});
+
+test('homepage shows six published offerings in CMS order while full offer retains every item', function () {
+    foreach (range(8, 1) as $position) {
+        OfferTile::forceCreate(['title' => 'Aktywność '.$position, 'sort_order' => $position, 'is_published' => true]);
+    }
+    OfferTile::forceCreate(['title' => 'Ukryta aktywność', 'sort_order' => 0, 'is_published' => false]);
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('tiles', 6)
+        ->where('tiles.0.title', 'Aktywność 1')->where('tiles.5.title', 'Aktywność 6'));
+    $this->get(route('public.offer'))->assertInertia(fn (Assert $page) => $page->has('tiles', 8)
+        ->where('tiles.0.title', 'Aktywność 1')->where('tiles.7.title', 'Aktywność 8'));
 });

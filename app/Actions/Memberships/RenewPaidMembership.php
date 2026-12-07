@@ -71,6 +71,10 @@ class RenewPaidMembership
 
                 return $existing;
             }
+            if (($order->plan_snapshot['kind'] ?? null) === 'entries'
+                && ($order->renewal_source_membership_id === null || ($order->plan_snapshot['duration_months'] ?? null) !== null)) {
+                $this->unsupported('Karnet wejściowy kupuje się jako nowy pakiet. Pozostałe wejścia nie są przenoszone.');
+            }
             $now = CarbonImmutable::now('UTC');
             $today = $now->setTimezone('Europe/Warsaw')->toDateString();
             if ($order->id === $source->order_id || $source->starts_on === null || $source->starts_on->toDateString() > $today

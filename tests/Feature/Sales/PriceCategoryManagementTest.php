@@ -5,6 +5,7 @@ use App\Actions\Cms\ManagePriceList;
 use App\Models\AuditLog;
 use App\Models\MembershipPlan;
 use App\Models\PriceListCategory;
+use App\Models\PriceListService;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Validation\ValidationException;
@@ -73,10 +74,10 @@ test('hiding a category hides its services and featured passes on both public pa
     $action = app(ManagePriceList::class);
     $action->save($this->admin, 'service', null, ['name' => 'Usługa', 'category' => 'therapy', 'price' => '150', 'is_published' => true, 'sort_order' => 0, 'revision' => 0]);
     MembershipPlan::factory()->create(['category' => 'therapy', 'is_active' => true, 'is_public' => true, 'is_featured' => true]);
-    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->has('priceCategories', 1)->has('featuredPlans', 1));
+    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->has('priceCategories', 1)->missing('featuredPlans'));
     $category = PriceListCategory::where('key', 'therapy')->sole();
     $action->save($this->admin, 'category', $category->id, priceCategoryData());
-    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->has('categories', 4)->has('priceCategories', 0)->has('plans', 0)->has('featuredPlans', 0));
+    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->has('categories', 4)->has('priceCategories', 0)->has('plans', 0)->missing('featuredPlans'));
     $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('featuredPlans', 0));
 });
 
@@ -106,4 +107,23 @@ test('category records retain stable keys when edited and do not rewrite plan te
     $category = PriceListCategory::where('key', 'therapy')->sole();
     app(ManagePriceList::class)->save($this->admin, 'category', $category->id, priceCategoryData(['name' => 'Nowa fizjoterapia', 'is_published' => true]));
     expect($plan->fresh()->category)->toBe('therapy')->and($plan->fresh()->priceCategory->name)->toBe('Nowa fizjoterapia');
+});
+
+test('category overview counts hidden inactive and visible assignments without permitting their deletion', function () {
+    $category = PriceListCategory::where('key', 'care')->sole();
+    MembershipPlan::factory()->create(['category' => 'care', 'is_active' => true, 'is_public' => false]);
+    MembershipPlan::factory()->create(['category' => 'care', 'is_active' => false, 'is_public' => true]);
+    MembershipPlan::factory()->create(['category' => 'care', 'is_active' => true, 'is_public' => true]);
+    foreach ([true, false] as $visible) {
+        $service = new PriceListService;
+        $service->forceFill(['category' => 'care', 'name' => 'Usługa testowa', 'price_grosz' => 1000, 'is_published' => $visible, 'sort_order' => 0])->save();
+    }
+    $this->actingAs($this->admin)->get(route('admin.pricing.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('categories.data.3.key', 'care')->where('categories.data.3.plansCount', 3)
+        ->where('categories.data.3.servicesCount', 2)->where('categories.data.3.visibleItemsCount', 2));
+    $this->delete(route('admin.pricing.destroy', ['type' => 'kategorie', 'item' => $category->id]), ['revision' => 0])->assertSessionHasErrors('item');
+    expect($category->fresh())->not->toBeNull()->and($category->plans()->count())->toBe(3)->and($category->services()->count())->toBe(2);
+    app(ManagePriceList::class)->visibility($this->admin, 'category', $category->id, 0, false);
+    $this->get(route('admin.pricing.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('categories.data.3.plansCount', 3)->where('categories.data.3.servicesCount', 2)->where('categories.data.3.visibleItemsCount', 0));
 });

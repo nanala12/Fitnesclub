@@ -127,7 +127,8 @@ test('account history ignores stale contact search and never imports matching gu
     $this->get(route('admin.sales.index', ['purchaser_account' => $account->id]))->assertInertia(fn (Assert $page) => $page->where('orders.total', 2));
 });
 
-test('guest renewal history uses explicit lineage instead of shared phone', function () {
+test('guest timed renewal history uses explicit lineage instead of shared phone', function () {
+    $this->plan = MembershipPlan::factory()->create(['is_active' => true, 'revision' => 0]);
     $first = adminReceipt();
     $source = app(ActivateMembership::class)->handle($this->staff, $first->membership->id);
     adminReceipt('cash', ['renewal_source_membership_id' => $source->id]);

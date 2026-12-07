@@ -29,7 +29,7 @@ test('each role can view and update only their own full profile', function (User
         ->assertInertia(fn (Assert $page) => $page->where('profile', [
             'first_name' => null, 'last_name' => null, 'email' => $user->email, 'phone' => $user->phone,
         ])->missing('profile.password')->missing('profile.role')->missing('profile.bootstrap_key'));
-    $this->patch(route('profile.update'), profileData($user, ['phone' => '0048 (600) 700-800']))
+    $this->patch(route('profile.update'), profileData($user, ['phone' => '600 700 800']))
         ->assertSessionHasNoErrors()->assertSessionHas('status', 'profile-updated');
     expect($user->fresh()->name)->toBe('Anna Maria Kowalska-Nowak')
         ->and($user->fresh()->first_name)->toBe('Anna Maria')
@@ -80,7 +80,7 @@ test('invalid profile input cannot partially update data', function (string $fie
     Queue::assertNothingPushed();
 })->with([
     ['first_name', ''], ['last_name', ''], ['first_name', str_repeat('a', 121)], ['last_name', ['invalid']],
-    ['phone', null], ['phone', '600700800'], ['phone', '+0001234567'], ['phone', ['invalid']], ['email', 'invalid'],
+    ['phone', null], ['phone', '60070080'], ['phone', '+0001234567'], ['phone', ['invalid']], ['email', 'invalid'],
 ]);
 
 test('profile contacts are unique after normalization', function (string $field, string $value) {

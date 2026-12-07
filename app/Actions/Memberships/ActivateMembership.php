@@ -61,10 +61,19 @@ class ActivateMembership
                 }
                 $start = $period->startsOn;
                 $expiry = $period->expiresOn;
-            } elseif ($kind === PlanKind::Entries && ($snapshot['duration_months'] ?? null) === null
+            } elseif ($kind === PlanKind::Entries && (($snapshot['duration_months'] ?? null) === null || (is_int($snapshot['duration_months']) && $snapshot['duration_months'] >= 1 && $snapshot['duration_months'] <= 65535))
                 && is_int($snapshot['included_entries'] ?? null) && $snapshot['included_entries'] > 0
                 && $membership->entries_granted === $snapshot['included_entries'] && $membership->entries_remaining === $membership->entries_granted) {
-                // Entry activation starts no monthly clock and consumes no entry.
+                // Activation sets the purchased period without consuming an entry.
+                if (($snapshot['duration_months'] ?? null) !== null) {
+                    try {
+                        $period = MembershipPeriod::fromActivation($now, $snapshot['duration_months']);
+                    } catch (InvalidArgumentException) {
+                        $this->invalidTerms();
+                    }
+                    $start = $period->startsOn;
+                    $expiry = $period->expiresOn;
+                }
             } else {
                 $this->invalidTerms();
             }

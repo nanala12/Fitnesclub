@@ -5,6 +5,7 @@ import { ref } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import BrandLogo from '@/components/shared/BrandLogo.vue';
 import ActionButton from '@/components/shared/ActionButton.vue';
+import NavigationGroups from '@/components/shared/NavigationGroups.vue';
 import NavigationLinks from '@/components/shared/NavigationLinks.vue';
 import {
     Sheet,
@@ -21,6 +22,7 @@ import type { PanelLayoutProps } from '@/types';
 withDefaults(defineProps<PanelLayoutProps & { title: string }>(), {
     breadcrumbs: () => [],
     navigation: () => [],
+    navigationGroups: () => [],
 });
 const page = usePage();
 const menuOpen = ref(false);
@@ -46,12 +48,19 @@ const menuOpen = ref(false);
                 ><BrandLogo inverse
             /></Link>
             <p
-                class="px-4 pb-3 text-xs font-semibold tracking-widest text-sidebar-foreground/75 uppercase"
+                class="px-4 pb-3 text-[11px] font-semibold tracking-wider text-sidebar-foreground/75 uppercase"
             >
                 {{ title }}
             </p>
-            <nav class="min-h-0 flex-1 overflow-y-auto">
+            <nav
+                class="min-h-0 flex-1 space-y-3 overflow-y-auto"
+                aria-label="Menu panelu"
+            >
                 <NavigationLinks :items="navigation" inverse />
+                <NavigationGroups
+                    v-if="navigationGroups.length"
+                    :groups="navigationGroups"
+                />
             </nav>
             <div
                 v-if="page.props.auth.user"
@@ -98,11 +107,16 @@ const menuOpen = ref(false);
                         </SheetHeader>
                         <nav
                             aria-label="Nawigacja mobilna panelu"
-                            class="overflow-y-auto px-3"
+                            class="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4"
                         >
                             <NavigationLinks
                                 :items="navigation"
                                 inverse
+                                @select="menuOpen = false"
+                            />
+                            <NavigationGroups
+                                v-if="navigationGroups.length"
+                                :groups="navigationGroups"
                                 @select="menuOpen = false"
                             />
                         </nav>

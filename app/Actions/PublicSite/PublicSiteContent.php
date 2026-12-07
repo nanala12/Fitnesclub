@@ -2,7 +2,6 @@
 
 namespace App\Actions\PublicSite;
 
-use App\Enums\PlanKind;
 use App\Models\ClassScheduleSlot;
 use App\Models\ClubSetting;
 use App\Models\GalleryCategory;
@@ -33,7 +32,7 @@ class PublicSiteContent
         return $query->get(['id', 'name', 'description', 'kind', 'price_grosz', 'duration_months', 'included_entries', 'category', 'sort_order'])->map(fn (MembershipPlan $plan): array => [
             'category' => $plan->category, 'sortOrder' => $plan->sort_order,
             'id' => $plan->id, 'name' => $plan->name, 'description' => $plan->description, 'kind' => $plan->kind->value,
-            'priceLabel' => PlanPrice::label($plan->price_grosz), 'durationMonths' => $plan->kind === PlanKind::Time ? $plan->duration_months : null, 'includedEntries' => $plan->included_entries,
+            'priceLabel' => PlanPrice::label($plan->price_grosz), 'durationMonths' => $plan->duration_months, 'includedEntries' => $plan->included_entries,
         ])->all();
     }
 
@@ -50,7 +49,7 @@ class PublicSiteContent
             $items = [];
             foreach ($plans as $plan) {
                 if ($plan['category'] === $category->key) {
-                    $items[] = ['id' => 'plan-'.$plan['id'], 'name' => $plan['name'], 'priceLabel' => $plan['priceLabel'], 'purchaseUrl' => route('checkout.create', ['plan' => $plan['id']], absolute: false), 'order' => $plan['sortOrder'], 'rank' => 0, 'sourceId' => $plan['id']];
+                    $items[] = ['id' => 'plan-'.$plan['id'], 'name' => $plan['name'], 'priceLabel' => $plan['priceLabel'], 'purchaseUrl' => route('checkout.create', ['plan' => $plan['id']], absolute: false), 'validityLabel' => $plan['durationMonths'] === null ? null : 'Ważność: '.$plan['durationMonths'].' mies. od pierwszej wizyty', 'order' => $plan['sortOrder'], 'rank' => 0, 'sourceId' => $plan['id']];
                 }
             }
             foreach ($category->services as $service) {
@@ -58,7 +57,7 @@ class PublicSiteContent
             }
             usort($items, fn (array $a, array $b): int => [$a['order'], $a['rank'], $a['sourceId']] <=> [$b['order'], $b['rank'], $b['sourceId']]);
             if ($items !== []) {
-                $result[] = ['id' => $category->key, 'name' => $category->name, 'category' => $category->key, 'items' => array_map(fn (array $item): array => array_intersect_key($item, array_flip(['id', 'name', 'priceLabel', 'purchaseUrl'])), $items)];
+                $result[] = ['id' => $category->key, 'name' => $category->name, 'category' => $category->key, 'items' => array_map(fn (array $item): array => array_intersect_key($item, array_flip(['id', 'name', 'priceLabel', 'purchaseUrl', 'validityLabel'])), $items)];
             }
         }
 
@@ -77,10 +76,13 @@ class PublicSiteContent
             return null;
         }
         $phone = is_string($club->contact_phone) ? PhoneNumber::normalize($club->contact_phone) : '';
+        $phoneLabel = preg_match('/^\+48[1-9][0-9]{8}$/D', $phone) === 1
+            ? '+48 '.substr($phone, 3, 3).' '.substr($phone, 6, 3).' '.substr($phone, 9, 3)
+            : $club->contact_phone;
 
         return [
             'name' => $club->club_name, 'email' => filter_var($club->contact_email, FILTER_VALIDATE_EMAIL) ?: null,
-            'phone' => $club->contact_phone, 'phoneHref' => preg_match('/^\+[1-9][0-9]{6,14}$/D', $phone) ? 'tel:'.$phone : null,
+            'phone' => $phoneLabel, 'phoneHref' => preg_match('/^\+[1-9][0-9]{6,14}$/D', $phone) ? 'tel:'.$phone : null,
             'address' => $club->street_address, 'postalCode' => $club->postal_code, 'city' => $club->city,
             'mapUrl' => $this->httpsUrl($club->map_url),
         ];
@@ -99,9 +101,11 @@ class PublicSiteContent
     }
 
     /** @return array<int, array<string, mixed>> */
-    public function offers(): array
+    public function offers(?int $limit = null): array
     {
-        return OfferTile::query()->with('media')->where('is_published', true)->orderBy('sort_order')->orderBy('id')->get()->map(fn (OfferTile $row): array => $this->offerCard($row))->all();
+        return OfferTile::query()->with('media')->where('is_published', true)->orderBy('sort_order')->orderBy('id')
+            ->when($limit !== null, fn (Builder $query): Builder => $query->limit($limit))
+            ->get()->map(fn (OfferTile $row): array => $this->offerCard($row))->all();
     }
 
     /** @return array<string, mixed> */

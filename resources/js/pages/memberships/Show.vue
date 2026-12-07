@@ -65,8 +65,7 @@ defineProps<{
             <div v-if="membership.entriesRemaining !== null">
                 <dt class="text-muted-foreground">Pozostałe wejścia</dt>
                 <dd>
-                    {{ membership.entriesRemaining }} · bez ograniczenia
-                    czasowego
+                    {{ membership.entriesRemaining }}
                 </dd>
             </div>
             <div v-if="activatedAt">

@@ -32,7 +32,7 @@ class PageController extends Controller
     {
         $plans = $content->plans();
 
-        return Inertia::render('public/Pricing', [...$content->shared('pricing'), 'plans' => $plans, 'priceCategories' => $content->priceCategories($plans), 'categories' => PriceListCategory::options(publishedOnly: true), 'featuredPlans' => $content->plans(featured: true)]);
+        return Inertia::render('public/Pricing', [...$content->shared('pricing'), 'plans' => $plans, 'priceCategories' => $content->priceCategories($plans), 'categories' => PriceListCategory::options(publishedOnly: true)]);
     }
 
     public function news(PublicSiteContent $content): Response

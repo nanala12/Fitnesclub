@@ -22,7 +22,10 @@ class PriceListController extends Controller
         $request->validate(['page' => ['sometimes', 'integer', 'min:1'], 'category_page' => ['sometimes', 'integer', 'min:1']]);
 
         return Inertia::render('admin/pricing/Index', [
-            'categories' => PriceListCategory::query()->orderBy('sort_order')->orderBy('id')->paginate(20, ['*'], 'category_page')->withQueryString()->through(fn (PriceListCategory $item): array => $this->present($item)),
+            'categories' => PriceListCategory::query()->withCount(['plans', 'services',
+                'plans as visible_plans_count' => fn ($query) => $query->where('is_active', true)->where('is_public', true),
+                'services as visible_services_count' => fn ($query) => $query->where('is_published', true),
+            ])->orderBy('sort_order')->orderBy('id')->paginate(20, ['*'], 'category_page')->withQueryString()->through(fn (PriceListCategory $item): array => $this->present($item)),
             'services' => PriceListService::query()->with('priceCategory')->orderBy('sort_order')->orderBy('id')->paginate(20)->withQueryString()->through(fn (PriceListService $item): array => $this->present($item)),
         ]);
     }
@@ -93,7 +96,10 @@ class PriceListController extends Controller
     {
         $data = ['id' => $item->id, 'name' => $item->name, 'is_published' => $item->is_published, 'sort_order' => $item->sort_order, 'revision' => $item->revision];
         if ($item instanceof PriceListCategory) {
-            return [...$data, 'key' => $item->key];
+            return [...$data, 'key' => $item->key,
+                'plansCount' => (int) $item->getAttribute('plans_count'), 'servicesCount' => (int) $item->getAttribute('services_count'),
+                'visibleItemsCount' => $item->is_published ? (int) $item->getAttribute('visible_plans_count') + (int) $item->getAttribute('visible_services_count') : 0,
+            ];
         }
 
         return [...$data, 'category' => $item->category, 'categoryLabel' => $item->priceCategory?->name, 'categoryPublished' => $item->priceCategory->is_published ?? false,

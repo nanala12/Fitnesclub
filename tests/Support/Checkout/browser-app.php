@@ -16,6 +16,7 @@ if (! $app->environment('testing') || DB::getDriverName() !== 'sqlite' || DB::co
     throw new RuntimeException('Dedicated disposable checkout browser database required.');
 }
 config(['inertia.ssr.enabled' => false, 'session.files' => '/tmp/activefit-checkout-browser-sessions',
+    'filesystems.disks.local.root' => '/tmp/activefit-checkout-browser-media',
     'filesystems.disks.membership_documents.root' => '/tmp/activefit-checkout-browser-documents',
     'mail.mailers.membership.transport' => 'array',
     'payments.payu' => ['enabled' => true, 'environment' => 'sandbox', 'live_enabled' => false,

@@ -34,15 +34,13 @@ defineProps<{ plans: PublicMembershipPlan[] }>();
                     <dt class="text-muted-foreground">Liczba wejść</dt>
                     <dd class="font-semibold">{{ plan.includedEntries }}</dd>
                 </div>
-                <div
-                    v-if="plan.kind === 'time' && plan.durationMonths !== null"
-                >
+                <div v-if="plan.durationMonths !== null">
                     <dt class="text-muted-foreground">Ważność w miesiącach</dt>
                     <dd class="font-semibold">{{ plan.durationMonths }}</dd>
                 </div>
             </dl>
             <p
-                v-if="plan.kind === 'time'"
+                v-if="plan.durationMonths !== null"
                 class="text-xs text-muted-foreground"
             >
                 Ważność rozpoczyna się przy pierwszej wizycie w klubie.

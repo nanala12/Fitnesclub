@@ -76,7 +76,7 @@ const statuses: Record<string, string> = {
             <div v-if="order.entriesRemaining !== null">
                 <dt class="text-muted-foreground">Pozostałe wejścia</dt>
                 <dd>
-                    {{ order.entriesRemaining }} · bez ograniczenia czasowego
+                    {{ order.entriesRemaining }}
                 </dd>
             </div>
         </dl>
@@ -110,9 +110,26 @@ const statuses: Record<string, string> = {
             class="min-w-0 rounded-2xl border bg-card p-5"
         >
             <h2 class="text-xl font-bold">{{ label }}</h2>
-            <p class="mt-3 break-words">{{ person.name }}</p>
-            <p class="mt-2 break-all">{{ person.phone }}</p>
-            <p class="mt-2 break-all">{{ person.email }}</p>
+            <dl class="mt-4 space-y-3">
+                <div>
+                    <dt class="text-xs font-semibold text-muted-foreground">
+                        Imię i nazwisko
+                    </dt>
+                    <dd class="mt-1 break-words">{{ person.name }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-semibold text-muted-foreground">
+                        Telefon
+                    </dt>
+                    <dd class="mt-1 break-all">{{ person.phone }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-semibold text-muted-foreground">
+                        Adres e-mail
+                    </dt>
+                    <dd class="mt-1 break-all">{{ person.email }}</dd>
+                </div>
+            </dl>
             <ActionButton
                 v-if="person.historyUrl"
                 as-child

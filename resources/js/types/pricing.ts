@@ -9,6 +9,7 @@ export type PublicPriceCategory = {
         name: string;
         priceLabel: string;
         purchaseUrl?: string;
+        validityLabel?: string | null;
     }[];
 };
 export type AdminPriceItem = {
@@ -18,6 +19,9 @@ export type AdminPriceItem = {
     sort_order: number;
     revision: number;
     key?: string;
+    plansCount?: number;
+    servicesCount?: number;
+    visibleItemsCount?: number;
     category?: string;
     categoryLabel?: string;
     categoryPublished?: boolean;

@@ -67,6 +67,9 @@ class CreateReceptionOrder
             if ($plan === null || ! $plan->is_active) {
                 throw ValidationException::withMessages(['membership_plan_id' => 'Ten karnet nie jest teraz dostępny do sprzedaży.']);
             }
+            if ($plan->kind->value === 'entries' && $attributes['renewal_source_membership_id'] !== null) {
+                throw ValidationException::withMessages(['renewal_source_membership_id' => 'Karnet wejściowy kupuje się jako nowy pakiet. Pozostałe wejścia nie są przenoszone.']);
+            }
             if ($plan->revision !== (int) $data['plan_revision']) {
                 throw ValidationException::withMessages(['plan_revision' => 'Warunki karnetu zostały zmienione. Sprawdź aktualną ofertę.']);
             }

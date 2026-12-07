@@ -241,3 +241,70 @@ export type MembershipView = {
 - Exact SSR hosting/setup and selected editor/upload library are implementation choices to confirm with infrastructure.
 
 These do not permit the agent to silently invent business rules. **ADR-001 is accepted, not open.**
+
+
+### Administrator navigation organization — 2026-11-30
+
+At the owner's request, the administrator sidebar now has a separate Pulpit link and four collapsible groups: Sprzedaż (sales history, reception, membership plans, price categories/services), Strona klubu (offering tiles, carousel, news, gallery, schedule, regulations, contact), Administracja (employees, audit, PDF deliveries) and Moje konto (profile, own passes/orders). All 18 existing destinations are retained. Labels and icons distinguish catalog maintenance from sold memberships.
+
+Typed NavGroup data is optional in PanelLayout, so employee/customer flat menus keep their existing structure. Native details/summary provides keyboard interaction. The current destination's group opens automatically and matches child edit/create paths at a path boundary, with aria-current on its parent destination. Sprzedaż opens by default on the dashboard. Desktop uses a scrollable navigation area and a separate account/logout footer; the mobile sheet renders the same groups, keeps its footer accessible and closes after selecting a link. Existing theme colors and server authorization are unchanged.
+
+Verified frontend formatting/lint, TypeScript and production build. Extended the guarded Chrome scenario to check all 18 links, default disclosure state, keyboard Space activation, active create-page parent, mobile selection/closing and no horizontal overflow; the full existing checkout/reception/CMS/profile scenario passed. Desktop/mobile screenshots inspected. Test data stayed in disposable fixtures. Requirement scope: NFR-005 and the existing ADM/CMS navigation functions.
+
+### Administrator dashboard visual refresh — 2026-11-30
+
+The dashboard uses larger metric cards, a highlighted revenue summary, a separate date-filter panel and a compact recent-order list. Existing warm theme tokens are reused throughout; no theme colors, business calculations, routes or permissions change. All five metrics, server-formatted amounts, date filtering, order states, detail links and empty state remain available. The recent-order list remains independent of the selected payment period. Mobile layout stacks sections and actions without shrinking their text columns. Scope: ADM-001 and NFR-005.
+
+Validation covers the existing 14 dashboard feature tests (127 assertions), frontend formatting/lint, TypeScript and production build. The guarded browser scenario checks populated metrics, date filtering, independent recent orders and horizontal overflow at 320, 390 and 1440 px; desktop/mobile screenshots are captured for visual inspection.
+
+### Public homepage layout refinement — 2026-11-30
+
+The homepage keeps its existing colors, CMS content and destinations. The fixed-height hero (540 px desktop / 560 px mobile) separates its scrollable text from a persistent offer link and manual slide controls, preventing long descriptions from clipping the action. The text area remains keyboard accessible, resets scroll position after slide changes and uses a thin scrollbar derived from the existing theme token. Offer cards use two desktop columns for up to two items and three for larger lists, retaining the three-line excerpt and existing detail links. Spacing, card corners and headings are aligned with the refreshed panel styling. Shared offer-card styling also applies to the offer index. Scope: WEB-001, WEB-003, WEB-004 and WEB-006.
+
+The guarded Chrome scenario now seeds long/short slides and two offers in disposable SQLite with media isolated under /tmp. It verifies constant slide height, complete action visibility, no horizontal overflow at 320/390/768/1440 px, manual and keyboard navigation, and the offer destination; screenshots support visual inspection. Existing checkout/reception/CMS/profile regression remains included. Frontend formatting/lint, TypeScript, production build and Pint checks cover the changed code.
+
+At the owner's further request, the homepage hero now spans the full available viewport width directly below the header, with square outer corners. Its inner text/actions remain centered at the existing 1170 px content limit. PublicLayout removes the constrained main container only for Welcome; the remaining homepage sections provide their own existing-width container, while other public pages retain their original layout. The browser scenario also checks both hero edges and alignment beneath the header at all four widths. Colors, fixed slide heights and carousel behavior remain unchanged.
+
+The homepage membership section likewise uses a full-width band in the existing secondary background color, with its heading, cards and price-list link inside the centered 1170 px container. Other sections retain their content width and spacing. The same browser widths verify both edges of this background band without changing catalog or purchase behavior.
+
+The contact call-to-action uses the same full-width background pattern in the existing card color, with horizontal borders and a centered inner container. Its copy and contact destination are unchanged. The browser width assertions cover this band as well.
+
+### Account pages retain the role's panel — 2026-12-01
+
+The shared AppLayout selects AdminLayout, StaffLayout or CustomerLayout from the authenticated user's server-provided role. Profile, security, appearance, own memberships and own orders therefore retain the operational navigation for administrators and employees. SettingsLayout remains the inner account-settings navigation. The shared user payload adds only the role enum; authorization remains enforced on the server. Scope: ACC-011/012 and existing administrator/employee access rules. Regression coverage checks the server-provided role for all three roles across five personal routes, and Chrome checks administrator profile navigation from the actual sidebar, personal routes, the mobile menu and employee/customer profile menus.
+
+All private pages, including admin/* and shared staff/* reception pages, now resolve through this same AppLayout. The page namespace no longer forces an administrator into the employee shell when handling memberships. Public/authentication layouts retain their dedicated presentation. Chrome visits every one of the 18 administrator menu destinations and compares the complete ordered menu, in addition to the account/mobile/employee/customer checks.
+
+### Contact information labels — 2026-12-01
+
+The public contact page and shared footer explicitly label address, telephone and email with semantic definition lists and decorative icons. The compact activation footer uses the same labels. Administrator employee lists and purchaser/holder sections in sales details likewise label existing phone/email values. Already-labelled profile, staff-holder and contact-edit fields remain consistent. Colors, source data, masking, links and authorization are unchanged; no additional personal fields are exposed. Scope: WEB-002/006, CMS-005 and existing administrator sales/employee views.
+
+### Regulation editor/display consistency — 2026-12-01
+
+Public regulations and the administrator's read-only regulation view now use the same normal HTML whitespace handling as the rich-text editor. Removing their whitespace-pre-line overrides prevents formatting newlines inside ordered lists from becoming blank lines or placing text below its marker. Explicit br elements, paragraphs and shared rich-text typography remain intact; stored HTML, sanitization and publication/version rules are unchanged. The editor accepts an optional label so the regulation form says Treść regulaminu. The existing Chrome publication regression includes multiline HTML and compares the first list-text offset in the editor and public page, while retaining sanitizer and explicit-line-break checks. Scope: CMS-001/011 and WEB-002.
+
+### National phone entry — 2026-12-01
+
+Every telephone FormField displays saved Polish +48/0048 numbers as the national nine digits, while retaining the existing backing model. New input accepts e.g. 555 334 333 without asking for a country code. Shared phoneNumberForInput changes only telephone fields; numeric mobile keyboards apply to them, while other input modes remain intact. Registration/profile/staff fields use tel-national autocomplete. All phone labels, examples and validation hints use the national format, including CMS contact and reception/admin searches. PhoneNumber::normalize adds +48 to a valid nine-digit national input before existing validators, account uniqueness checks, order fingerprinting and searches. Existing international records and historical snapshots are preserved. Tests cover new/duplicate registrations, profile updates for each role, employee creation, purchaser/holder snapshots, reception, shared-phone lookup and CMS contact; Chrome exercises national entry and saved-profile display. Scope: ACC-007–012, ORD, STAFF and CMS-005.
+
+Validation for national phone entry: 337 SQLite tests / 2262 assertions passed (five MySQL-specific locking cases skipped there); all 55 checkout tests / 269 assertions then passed on isolated MySQL, including those five cases. Frontend formatting/lint, TypeScript, build and the complete Chrome regression passed. The browser also verifies national-only phone FormData in registration and country-code-free prefilled profile fields.
+
+### Homepage offering preview — 2026-12-01
+
+HomeController requests six published offers using an optional query limit in PublicSiteContent::offers. CMS sort order and eager-loaded media remain unchanged; the public offer index uses the unbounded default. The homepage adds a right-aligned Przejdź do oferty link below the preview when offers exist. Server regression checks six of eight published items while excluding a higher-priority hidden item; Chrome fixtures include eight offers and exercise the new link from the six-card preview to the full eight-card index. Scope: WEB-001/003 and CMS-006.
+
+### Full-width homepage news strip — 2026-12-01
+
+The owner clarified that the original vertical cards should remain side by side, with additional articles extending across the screen. NewsCards restores image-above-copy cards and a responsive three-column grid on the news index. Its optional fullWidth variant places the homepage's six latest published posts in a horizontally scrollable, keyboard-focusable strip spanning the viewport, with cards up to 360 px wide (85vw on narrow screens). The heading retains its centered content container. Existing colors, dates, excerpts, detail links and index pagination are preserved. Browser coverage checks the strip edges, card arrangement, access to the last article and absence of page overflow at 320/390/768/1440/1920 px. Scope: WEB-002/006 and CMS-003.
+
+### Timed entry packages — 2026-12-01
+
+The owner replaced unlimited new 4/8-entry packages with 1/2-month validity, starting at first visit. Admin catalog editing derives these fixed periods from entry count; other entry counts retain unlimited validity. Public plan cards, pricing rows, checkout, reception and PDF show the purchased period. Staff/customer/admin remaining-entry displays no longer claim all packages are unlimited. Checkout and reception explain that a subsequent purchase creates an independent pass without carrying entries. Existing order snapshots remain authoritative, including legacy unlimited passes and already-bound legacy renewals. Operational details: docs/operations/entry-pass-validity.md.
+
+### Price-category visibility and deletion feedback — 2026-12-01
+
+Public pricing filters now include only categories with actual public price rows. A category containing solely hidden services or inactive/hidden plans therefore cannot lead to a misleading empty filter. The administrator overview counts all assigned plans/services and the currently public items using aggregate queries; it explains hidden assignments, links to the management lists and disables deletion for nonempty categories. Server-side deletion checks and catalog locks remain authoritative, including stale pages and direct requests. Nothing is published, reassigned or deleted automatically. Regression fixtures reproduce the Zabiegi category with hidden assignments. Scope: WEB-007, CMS pricing and existing plan-history protection.
+
+### Collapsible pricing categories and six news cards — 2026-12-01
+
+Pricing initially shows four populated categories and their filter buttons, alongside the All filter. A persistent Pokaż wszystkie kategorie / Pokaż mniej kategorii button expands or collapses the full list and announces its state with aria-expanded. Collapsing while a later category is selected resets the selection to All. Homepage news uses six equal-width columns from the xl breakpoint, smaller card padding and headings; image aspect ratios stay unchanged and smaller screens retain the horizontal strip. Browser regression covers initial/expanded/collapsed category counts, selecting a later category, and all six news cards fitting at desktop widths. Scope: WEB-002/006/007.

@@ -177,3 +177,7 @@ A task is done only when:
 ## Confirmed provider change — 2026-11-30
 
 The owner replaced Przelewy24 with PayU for new online purchases. PayU OAuth order creation and signed notifications plus authenticated order retrieval replace the old P24 protocol. Preserve historical P24 records and their labels; do not relabel or silently restart old pending orders with a different provider. Existing ACT-01, snapshot, idempotency, private PDF and purchaser/holder rules remain binding. Legacy P24 callback/reconciliation code exists only to finish historical attempts with separately configured legacy credentials.
+
+## Confirmed entry-pass validity change — 2026-12-01
+
+For new catalog terms, 4 entries are valid for 1 month and 8 entries for 2 months, counted from first-visit activation using ACT-01 and the existing inclusive Warsaw calendar rules. Other entry counts retain their previous validity. Every further entry purchase creates an independent pending-activation pass: do not create new entry renewals or carry over unused entries. This overrides earlier entry-rollover/4-to-8 renewal guidance and the blanket non-expiring rule for new 4/8-entry packages. Preserve all existing order/membership snapshots and dates; only previously bound legacy renewal purchases may finish under their stored terms. Time-only membership renewals remain unchanged.

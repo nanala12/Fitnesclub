@@ -89,7 +89,7 @@ test('invalid or missing bootstrap configuration creates no account and exposes 
     $this->assertDatabaseCount('users', 0);
 })->with([
     ['email', null], ['email', 'invalid'], ['name', null], ['phone', null],
-    ['phone', '600700800'], ['password', null], ['password', 'short'],
+    ['phone', '60070080'], ['password', null], ['password', 'short'],
     ['password', 'onlylowercasecharacters'], ['password', ['malformed']],
 ]);
 

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useAttrs } from 'vue';
+import { phoneNumberForInput } from '@/lib/phoneNumber';
 import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
 const props = defineProps<{
     id: string;
     label: string;
@@ -30,8 +32,23 @@ const describedBy = computed(
             v-bind="$attrs"
             :id="id"
             :name="name ?? id"
-            :model-value="modelValue"
-            :default-value="defaultValue"
+            :model-value="
+                attrs.type === 'tel'
+                    ? phoneNumberForInput(modelValue)
+                    : modelValue
+            "
+            :default-value="
+                attrs.type === 'tel'
+                    ? phoneNumberForInput(defaultValue)
+                    : defaultValue
+            "
+            :inputmode="
+                attrs.type === 'tel'
+                    ? 'numeric'
+                    : typeof attrs.inputmode === 'string'
+                      ? attrs.inputmode
+                      : undefined
+            "
             :aria-invalid="error ? true : undefined"
             :aria-describedby="describedBy"
             class="min-h-11 bg-card"

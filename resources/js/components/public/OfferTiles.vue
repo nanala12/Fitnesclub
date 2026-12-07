@@ -6,19 +6,25 @@ import type { OfferTile } from '@/types/public';
 defineProps<{ tiles: OfferTile[] }>();
 </script>
 <template>
-    <div v-if="tiles.length" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div
+        v-if="tiles.length"
+        class="grid gap-5 sm:grid-cols-2 lg:gap-6"
+        :class="tiles.length > 2 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'"
+    >
         <Link
             v-for="tile in tiles"
             :key="tile.id"
             :href="tile.href"
-            class="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            class="group flex flex-col overflow-hidden rounded-3xl border border-border bg-card transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             ><ContentImage
                 :src="tile.image?.src ?? null"
                 :alt="tile.image?.alt ?? ''"
                 aspect-ratio="4/3"
             />
-            <div class="flex flex-1 flex-col gap-3 p-5">
-                <h3 class="text-lg font-bold break-words">{{ tile.title }}</h3>
+            <div class="flex flex-1 flex-col gap-3 p-6">
+                <h3 class="text-xl font-bold tracking-tight break-words">
+                    {{ tile.title }}
+                </h3>
                 <p
                     v-if="tile.description"
                     class="line-clamp-3 text-sm leading-relaxed break-words text-muted-foreground"

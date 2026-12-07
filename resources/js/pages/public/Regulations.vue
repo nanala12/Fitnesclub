@@ -38,10 +38,7 @@ defineProps<{
             :src="regulation.image.src"
             :alt="regulation.image.alt"
         />
-        <RichTextContent
-            :html="regulation.bodyHtml"
-            class="whitespace-pre-line"
-        />
+        <RichTextContent :html="regulation.bodyHtml" />
     </article>
     <EmptyState
         v-else

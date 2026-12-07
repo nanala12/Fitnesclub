@@ -31,18 +31,23 @@ afterEach(function () {
     DB::table('memberships')->whereIn('id', $ids)->delete();
 });
 
-test('concurrent entry requests preserve the final balance and request idempotency', function (string $mode) {
+test('concurrent entry requests preserve the final balance and request idempotency', function (string $mode, bool $timed) {
     if (DB::getDriverName() !== 'mysql') {
         $this->markTestSkipped('Concurrent entry-use row locking requires MySQL.');
     }
     $actors = User::factory()->employee()->count(2)->create();
     $memberships = [];
     foreach (range(0, $mode === 'cross-membership-uuid' ? 1 : 0) as $index) {
-        $order = Order::factory()->paidAtReception()->create(['membership_plan_id' => MembershipPlan::factory()->entries(1)->create()->id]);
+        $order = Order::factory()->paidAtReception()->create(['membership_plan_id' => MembershipPlan::factory()->entries($timed ? 4 : 1)->create(['duration_months' => $timed ? 1 : null])->id]);
         Payment::factory()->create(['order_id' => $order->id, 'provider' => 'reception', 'method' => 'cash', 'status' => 'confirmed', 'confirmed_at' => now(), 'confirmed_by_user_id' => $order->created_by_user_id]);
         $membership = app(IssuePaidMembership::class)->handle($order->id, null);
         $this->fixtureMembershipIds[] = $membership->id;
-        $memberships[] = app(ActivateMembership::class)->handle($actors[0], $membership->id);
+        $active = app(ActivateMembership::class)->handle($actors[0], $membership->id);
+        if ($timed) {
+            // Prepare the final-entry balance independently of the concurrent operation.
+            $active->forceFill(['entries_remaining' => 1])->save();
+        }
+        $memberships[] = $active;
     }
     $barrier = tempnam(sys_get_temp_dir(), 'entry-redemption-race-');
     unlink($barrier);
@@ -94,4 +99,4 @@ test('concurrent entry requests preserve the final balance and request idempoten
             }
         }
     }
-})->with(['last-entry', 'same-request-retry', 'cross-membership-uuid']);
+})->with(['last-entry', 'same-request-retry', 'cross-membership-uuid'])->with([false, true]);

@@ -132,7 +132,7 @@ function remove() {
                         plan.kind === 'time'
                             ? 'Karnet czasowy'
                             : `Limit wejść: ${plan.included_entries}`
-                    }}<span v-if="plan.kind === 'time' && plan.duration_months">
+                    }}<span v-if="plan.duration_months">
                         · Ważność w miesiącach: {{ plan.duration_months }}</span
                     >
                     · Kolejność: {{ plan.sort_order }}

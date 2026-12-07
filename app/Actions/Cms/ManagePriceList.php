@@ -82,7 +82,7 @@ class ManagePriceList
                 throw ValidationException::withMessages(['revision' => 'Ta pozycja została zmieniona. Wczytaj aktualne dane.']);
             }
             if ($item instanceof PriceListCategory && ($item->key === 'gym' || $item->services()->exists() || $item->plans()->exists())) {
-                throw ValidationException::withMessages(['item' => $item->key === 'gym' ? 'To domyślna kategoria karnetów. Możesz zmienić jej nazwę lub widoczność.' : 'Kategoria zawiera karnety lub usługi. Przenieś je do innej kategorii albo ukryj kategorię.']);
+                throw ValidationException::withMessages(['item' => $item->key === 'gym' ? 'To domyślna kategoria karnetów. Możesz zmienić jej nazwę lub widoczność.' : 'Kategoria zawiera przypisane karnety lub usługi, także ukryte. Przenieś je do innej kategorii, usuń je albo ukryj kategorię.']);
             }
             $item->delete();
             $this->audit->handle($type === 'category' ? AuditAction::PriceCategoryDeleted : AuditAction::PriceServiceDeleted, $id, $actor, null, null);

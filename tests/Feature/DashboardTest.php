@@ -35,6 +35,7 @@ test('the dashboard shows only the current users account data', function () {
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'role' => 'customer',
                 'email_verified_at' => $user->email_verified_at->toISOString(),
             ])
             ->where('businessTimezone', 'Europe/Warsaw')

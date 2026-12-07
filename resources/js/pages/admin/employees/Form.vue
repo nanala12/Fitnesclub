@@ -115,12 +115,12 @@ function toggleAccess() {
                 />
                 <FormField
                     id="phone"
-                    label="Telefon z kierunkowym kraju"
+                    label="Telefon"
                     v-model="form.phone"
                     type="tel"
                     required
-                    autocomplete="tel"
-                    placeholder="+48 600 700 800"
+                    autocomplete="tel-national"
+                    placeholder="555 334 333"
                     :error="form.errors.phone"
                 />
                 <div class="grid gap-2">

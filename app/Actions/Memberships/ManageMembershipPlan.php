@@ -7,6 +7,7 @@ use App\Enums\AuditAction;
 use App\Models\MembershipPlan;
 use App\Models\PriceListCategory;
 use App\Models\User;
+use App\Support\EntryPassValidity;
 use App\Support\PlanPrice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -44,9 +45,12 @@ class ManageMembershipPlan
             if ($category === null) {
                 throw ValidationException::withMessages(['category' => 'Wybierz istniejącą kategorię cennika.']);
             }
+            $months = $data['kind'] === 'time' ? $data['duration_months'] : EntryPassValidity::months($data['included_entries']);
+            $description = $months !== null && $data['kind'] === 'entries'
+                && $data['description'] === 'Karnet wejściowy bez ograniczenia czasowego — do wykorzystania wejść.' ? null : $data['description'];
             $attributes = ['category' => $category->key,
-                'name' => $data['name'], 'description' => $data['description'], 'kind' => $data['kind'],
-                'price_grosz' => $price, 'currency' => 'PLN', 'duration_months' => $data['kind'] === 'time' ? $data['duration_months'] : null,
+                'name' => $data['name'], 'description' => $description, 'kind' => $data['kind'],
+                'price_grosz' => $price, 'currency' => 'PLN', 'duration_months' => $months,
                 'included_entries' => $data['included_entries'], 'is_active' => $data['is_active'], 'is_public' => $data['is_public'],
                 'is_featured' => $data['is_featured'], 'sort_order' => $data['sort_order'],
             ];

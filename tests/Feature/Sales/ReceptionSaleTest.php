@@ -37,7 +37,7 @@ beforeEach(function () {
     $this->data = [
         'request_id' => (string) Str::uuid(), 'membership_plan_id' => $this->plan->id, 'plan_revision' => 0,
         'payment_method' => 'cash', 'for_other_person' => false,
-        'purchaser' => ['first_name' => ' Ania ', 'last_name' => ' Testowa ', 'email' => ' BUYER@example.test ', 'phone' => '0048 (600) 111-222'],
+        'purchaser' => ['first_name' => ' Ania ', 'last_name' => ' Testowa ', 'email' => ' BUYER@example.test ', 'phone' => '600 111 222'],
     ];
 });
 
@@ -152,7 +152,7 @@ test('reception fields and selected identities are validated', function (string 
 })->with([
     ['payment_method', 'przelewy24'], ['payment_method', 'free'], ['request_id', 'invalid'], ['request_id', ''],
     ['membership_plan_id', 999999], ['plan_revision', null], ['for_other_person', 'yes'],
-    ['purchaser.first_name', ' '], ['purchaser.email', 'invalid'], ['purchaser.phone', '600111222'],
+    ['purchaser.first_name', ' '], ['purchaser.email', 'invalid'], ['purchaser.phone', '60011122'],
     ['purchaser_user_id', 999999], ['holder_user_id', 1], ['renewal_source_membership_id', 999999],
 ]);
 
@@ -220,18 +220,20 @@ test('issuance failure rolls back payment and pending order transition and retry
     expect(Payment::count())->toBe(1)->and(Membership::count())->toBe(1);
 });
 
-test('receipt renewal routes through approved rollover without automatic first use', function () {
+test('receipt entry purchases are separate and do not transfer the old balance', function () {
     $sourceOrder = app(CreateReceptionOrder::class)->handle($this->seller, $this->data);
     $source = app(ConfirmReceptionPayment::class)->handle($this->seller, $sourceOrder->id);
     app(ActivateMembership::class)->handle($this->seller, $source->id);
     for ($index = 0; $index < 5; $index++) {
         app(RedeemMembershipEntry::class)->handle($this->seller, $source->id, (string) Str::uuid());
     }
-    $order = app(CreateReceptionOrder::class)->handle($this->seller, [...$this->data, 'request_id' => (string) Str::uuid(), 'renewal_source_membership_id' => $source->id]);
-    $renewed = app(ConfirmReceptionPayment::class)->handle($this->seller, $order->id);
-    expect($renewed->entries_remaining)->toBe(11)->and($renewed->activated_at)->toBeNull()->and($source->fresh()->entries_remaining)->toBe(0)
-        ->and(MembershipEntry::count())->toBe(5)->and(MembershipAdjustment::count())->toBe(2)->and(Payment::count())->toBe(2);
-    expect(app(ConfirmReceptionPayment::class)->handle($this->seller, $order->id)->id)->toBe($renewed->id)->and(MembershipAdjustment::count())->toBe(2);
+    expect(fn () => app(CreateReceptionOrder::class)->handle($this->seller, [...$this->data, 'request_id' => (string) Str::uuid(), 'renewal_source_membership_id' => $source->id]))->toThrow(ValidationException::class);
+    $order = app(CreateReceptionOrder::class)->handle($this->seller, [...$this->data, 'request_id' => (string) Str::uuid()]);
+    $next = app(ConfirmReceptionPayment::class)->handle($this->seller, $order->id);
+    expect($next->entries_remaining)->toBe(8)->and($next->activated_at)->toBeNull()->and($next->renewed_from_id)->toBeNull()
+        ->and($source->fresh()->entries_remaining)->toBe(3)->and(MembershipEntry::count())->toBe(5)
+        ->and(MembershipAdjustment::count())->toBe(0)->and(Payment::count())->toBe(2);
+    expect(app(ConfirmReceptionPayment::class)->handle($this->seller, $order->id)->id)->toBe($next->id)->and(MembershipAdjustment::count())->toBe(0);
 });
 
 test('admin audit formats receipt method channel and price without private contacts', function () {

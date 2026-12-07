@@ -73,9 +73,9 @@ test('admin creates updates and deletes an unused plan with atomic audit and ind
     expect(MembershipPlan::count())->toBe(0)->and(AuditLog::where('action', 'plan.deleted')->count())->toBe(1);
 });
 
-test('entry plans accept four or eight entries without monthly validity', function (int $entries) {
+test('entry plans assign the confirmed four and eight entry validity', function (int $entries) {
     $this->actingAs($this->admin)->post(route('admin.plans.store'), planData(['kind' => 'entries', 'duration_months' => null, 'included_entries' => $entries]))->assertSessionHasNoErrors();
-    expect(MembershipPlan::sole()->included_entries)->toBe($entries)->and(MembershipPlan::sole()->duration_months)->toBeNull();
+    expect(MembershipPlan::sole()->included_entries)->toBe($entries)->and(MembershipPlan::sole()->duration_months)->toBe($entries === 4 ? 1 : 2);
 })->with([4, 8]);
 
 test('incoherent configuration and forged server fields fail validation', function (array $override, string $field) {
@@ -99,17 +99,17 @@ test('price parsing and formatting preserve exact integer grosz including maximu
         ->and(PlanPrice::parse('0'))->toBe(0)->and(PlanPrice::parse('1,2'))->toBe(120);
 });
 
-test('switching from time to entries clears catalog duration without rewriting purchase history', function () {
+test('switching from time to entries assigns catalog duration without rewriting purchase history', function () {
     $membership = Membership::factory()->create();
     $plan = $membership->order->plan;
     $plans = app(ManageMembershipPlan::class);
     $plans->save($this->admin, $plan->id, planData(['kind' => 'entries', 'included_entries' => 8]));
-    expect($plan->fresh()->duration_months)->toBeNull()->and($membership->fresh()->plan_snapshot['duration_months'])->toBe(1);
+    expect($plan->fresh()->duration_months)->toBe(2)->and($membership->fresh()->plan_snapshot['duration_months'])->toBe(1);
 });
 
 test('public entry plans never expose monthly validity from earlier catalog records', function () {
     MembershipPlan::factory()->entries()->create(['duration_months' => 1, 'is_active' => true, 'is_public' => true]);
-    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->where('plans.0.durationMonths', null)->where('plans.0.includedEntries', 8));
+    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->where('plans.0.durationMonths', 1)->where('plans.0.includedEntries', 8));
 });
 
 test('stale edits and deletion cannot overwrite the latest plan revision', function () {

@@ -15,8 +15,8 @@ import {
 } from '@/components/ui/dialog';
 
 const props = withDefaults(
-    defineProps<{ error?: string; disabled?: boolean }>(),
-    { disabled: false },
+    defineProps<{ error?: string; disabled?: boolean; label?: string }>(),
+    { disabled: false, label: 'Treść aktualności' },
 );
 const model = defineModel<string>({ required: true });
 const id = useId();
@@ -116,7 +116,7 @@ watch(model, (value) => {
 <template>
     <div class="grid min-w-0 gap-2">
         <p :id="`${id}-label`" class="text-sm font-semibold">
-            Treść aktualności
+            {{ label }}
         </p>
         <div
             class="min-w-0 overflow-hidden rounded-xl border border-input bg-card"

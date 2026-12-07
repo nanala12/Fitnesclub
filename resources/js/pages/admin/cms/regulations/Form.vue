@@ -88,7 +88,7 @@ function save() {
             />
             <RichTextContent
                 :html="version.body"
-                class="rounded-2xl border border-border bg-card p-4 whitespace-pre-line sm:p-6"
+                class="rounded-2xl border border-border bg-card p-4 sm:p-6"
             />
         </template>
         <form v-else class="space-y-5" @submit.prevent="requestSave">
@@ -118,6 +118,7 @@ function save() {
                 <legend class="sr-only">Treść i zdjęcie regulaminu</legend>
                 <RichTextEditor
                     v-model="form.body"
+                    label="Treść regulaminu"
                     :disabled="form.processing"
                     :error="form.errors.body"
                 />

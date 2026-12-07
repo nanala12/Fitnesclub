@@ -66,7 +66,7 @@ class ClubContentRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['contact_phone.regex' => 'Podaj numer z prefiksem kraju, np. +48, i od 7 do 15 cyfr.',
+        return ['contact_phone.regex' => 'Podaj 9 cyfr numeru telefonu, np. 555 334 333.',
             'hours.*.closes_at.after' => 'Godzina zamknięcia musi być późniejsza niż otwarcia.',
             'ends_at.after' => 'Koniec zajęć musi być późniejszy niż początek.'];
     }

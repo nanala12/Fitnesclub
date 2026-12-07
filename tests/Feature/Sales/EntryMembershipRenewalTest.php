@@ -43,8 +43,14 @@ function entryRenewalOrder(MembershipPlan $plan, User $actor, array $attributes 
     return $order;
 }
 
-test('three unused plus eight bought produces eleven immediately usable entries without a visit event', function () {
-    $order = entryRenewalOrder($this->plan, $this->actor);
+// These orders were bound under the previous policy; new purchases cannot create this link.
+function legacyEntryRenewalOrder(MembershipPlan $plan, User $actor, array $attributes = []): Order
+{
+    return entryRenewalOrder($plan, $actor, ['renewal_source_membership_id' => test()->source->id, ...$attributes]);
+}
+
+test('historically bound three unused plus eight bought produces eleven immediately usable entries without a visit event', function () {
+    $order = legacyEntryRenewalOrder($this->plan, $this->actor);
     $before = $this->source->getAttributes();
     $target = app(RenewPaidMembership::class)->handle($this->actor, $order->id, $this->source->id)->refresh();
     expect($target->entries_granted)->toBe(11)->and($target->entries_remaining)->toBe(11)
@@ -65,7 +71,7 @@ test('three unused plus eight bought produces eleven immediately usable entries 
 });
 
 test('rollover replay after a use does not grant consumed or transferred entries again', function () {
-    $order = entryRenewalOrder($this->plan, $this->actor);
+    $order = legacyEntryRenewalOrder($this->plan, $this->actor);
     $action = app(RenewPaidMembership::class);
     $target = $action->handle($this->actor, $order->id, $this->source->id);
     app(RedeemMembershipEntry::class)->handle($this->actor, $target->id, (string) Str::uuid());
@@ -76,9 +82,9 @@ test('rollover replay after a use does not grant consumed or transferred entries
 
 test('successive purchases move the current tail balance once and preserve all earlier ledgers', function () {
     $action = app(RenewPaidMembership::class);
-    $first = $action->handle($this->actor, entryRenewalOrder($this->plan, $this->actor)->id, $this->source->id);
+    $first = $action->handle($this->actor, legacyEntryRenewalOrder($this->plan, $this->actor)->id, $this->source->id);
     app(RedeemMembershipEntry::class)->handle($this->actor, $first->id, (string) Str::uuid());
-    $second = $action->handle($this->actor, entryRenewalOrder($this->plan, $this->actor)->id, $this->source->id);
+    $second = $action->handle($this->actor, legacyEntryRenewalOrder($this->plan, $this->actor)->id, $this->source->id);
     expect($second->entries_remaining)->toBe(18)->and($second->renewed_from_id)->toBe($first->id)
         ->and($this->source->fresh()->entries_remaining)->toBe(0)->and($first->fresh()->entries_remaining)->toBe(0)
         ->and(MembershipAdjustment::orderBy('id')->pluck('delta_entries')->all())->toBe([-3, 3, -10, 10])
@@ -90,9 +96,9 @@ test('confirmed four to eight transition is supported while unapproved plan chan
     $source = app(IssuePaidMembership::class)->handle(entryRenewalOrder($fourPlan, $this->actor)->id, null);
     app(ActivateMembership::class)->handle($this->actor, $source->id);
     app(RedeemMembershipEntry::class)->handle($this->actor, $source->id, (string) Str::uuid());
-    $target = app(RenewPaidMembership::class)->handle($this->actor, entryRenewalOrder($this->plan, $this->actor)->id, $source->id);
+    $target = app(RenewPaidMembership::class)->handle($this->actor, legacyEntryRenewalOrder($this->plan, $this->actor, ['renewal_source_membership_id' => $source->id])->id, $source->id);
     expect($target->entries_remaining)->toBe(11);
-    $otherFour = entryRenewalOrder($fourPlan, $this->actor);
+    $otherFour = legacyEntryRenewalOrder($fourPlan, $this->actor);
     expect(fn () => app(RenewPaidMembership::class)->handle($this->actor, $otherFour->id, $target->id))->toThrow(ValidationException::class);
 });
 
@@ -100,13 +106,13 @@ test('zero remaining entries add no duplicate movement and a newly paid allowanc
     for ($index = 0; $index < 3; $index++) {
         app(RedeemMembershipEntry::class)->handle($this->actor, $this->source->id, (string) Str::uuid());
     }
-    $target = app(RenewPaidMembership::class)->handle($this->actor, entryRenewalOrder($this->plan, $this->actor)->id, $this->source->id);
+    $target = app(RenewPaidMembership::class)->handle($this->actor, legacyEntryRenewalOrder($this->plan, $this->actor)->id, $this->source->id);
     expect($target->entries_remaining)->toBe(8)->and(MembershipAdjustment::count())->toBe(0);
 });
 
 test('guest contact match never links a renewal to a registered account', function () {
     $account = User::factory()->create(['phone' => $this->source->holder_phone, 'email' => $this->source->holder_email]);
-    $order = entryRenewalOrder($this->plan, $this->actor, ['holder_user_id' => $account->id]);
+    $order = legacyEntryRenewalOrder($this->plan, $this->actor, ['holder_user_id' => $account->id]);
     expect(fn () => app(RenewPaidMembership::class)->handle($this->actor, $order->id, $this->source->id))->toThrow(ValidationException::class);
     expect($this->source->fresh()->entries_remaining)->toBe(3)->and(MembershipAdjustment::count())->toBe(0);
 });
@@ -116,13 +122,13 @@ test('registered holder identity is the account id even after contact profile ch
     $order = entryRenewalOrder($this->plan, $this->actor, ['holder_user_id' => $account->id]);
     $source = app(IssuePaidMembership::class)->handle($order->id, null);
     app(ActivateMembership::class)->handle($this->actor, $source->id);
-    $new = entryRenewalOrder($this->plan, $this->actor, ['holder_user_id' => $account->id, 'holder_first_name' => 'Nowe imię', 'holder_phone' => '+48600999888']);
+    $new = legacyEntryRenewalOrder($this->plan, $this->actor, ['holder_user_id' => $account->id, 'holder_first_name' => 'Nowe imię', 'holder_phone' => '+48600999888', 'renewal_source_membership_id' => $source->id]);
     $target = app(RenewPaidMembership::class)->handle($this->actor, $new->id, $source->id);
     expect($target->holder_user_id)->toBe($account->id)->and($target->holder_first_name)->toBe('Nowe imię')->and($target->entries_remaining)->toBe(16);
 });
 
 test('audit failure rolls back both sides and adjustment records before safe retry', function () {
-    $order = entryRenewalOrder($this->plan, $this->actor);
+    $order = legacyEntryRenewalOrder($this->plan, $this->actor);
     $this->mock(RecordAudit::class)->shouldReceive('handle')->andThrow(new RuntimeException('Test rollover audit failure'));
     expect(fn () => app(RenewPaidMembership::class)->handle($this->actor, $order->id, $this->source->id))->toThrow(RuntimeException::class);
     expect($this->source->fresh()->entries_remaining)->toBe(3)->and(Membership::count())->toBe(1)
@@ -133,7 +139,7 @@ test('audit failure rolls back both sides and adjustment records before safe ret
 });
 
 test('adjustment persistence failure leaves the source allowance unchanged', function () {
-    $order = entryRenewalOrder($this->plan, $this->actor);
+    $order = legacyEntryRenewalOrder($this->plan, $this->actor);
     MembershipAdjustment::created(fn () => throw new RuntimeException('Test adjustment failure'));
     try {
         expect(fn () => app(RenewPaidMembership::class)->handle($this->actor, $order->id, $this->source->id))->toThrow(RuntimeException::class);
@@ -144,13 +150,13 @@ test('adjustment persistence failure leaves the source allowance unchanged', fun
 });
 
 test('scheduled entry renewal cannot receive a fictional expiry or first visit activation', function () {
-    $target = app(RenewPaidMembership::class)->handle($this->actor, entryRenewalOrder($this->plan, $this->actor)->id, $this->source->id);
+    $target = app(RenewPaidMembership::class)->handle($this->actor, legacyEntryRenewalOrder($this->plan, $this->actor)->id, $this->source->id);
     expect(fn () => $target->forceFill(['expires_on' => '2027-12-31'])->save())->toThrow(LogicException::class);
     expect(fn () => app(ActivateMembership::class)->handle($this->actor, $target->id))->toThrow(ValidationException::class);
 });
 
 test('trusted paid issuance routes a bound renewal without a staff session', function () {
-    $order = entryRenewalOrder($this->plan, $this->actor, ['renewal_source_membership_id' => $this->source->id]);
+    $order = legacyEntryRenewalOrder($this->plan, $this->actor, ['renewal_source_membership_id' => $this->source->id]);
     $target = app(IssuePaidMembership::class)->handle($order->id, null);
     expect($target->entries_remaining)->toBe(11)->and($target->renewed_from_id)->toBe($this->source->id)
         ->and(MembershipAdjustment::where('kind', 'rollover_in')->sole()->performed_by_user_id)->toBeNull();
@@ -158,10 +164,9 @@ test('trusted paid issuance routes a bound renewal without a staff session', fun
         ->and(MembershipAdjustment::count())->toBe(2);
 });
 
-test('system cannot infer an unbound source and selected source is immutable after success', function () {
+test('new binding of an unbound entry purchase is rejected for staff and system', function () {
     $order = entryRenewalOrder($this->plan, $this->actor);
     expect(fn () => app(RenewPaidMembership::class)->handle(null, $order->id, $this->source->id))->toThrow(ValidationException::class);
-    $target = app(RenewPaidMembership::class)->handle($this->actor, $order->id, $this->source->id);
-    expect($order->fresh()->renewal_source_membership_id)->toBe($this->source->id);
-    expect(fn () => $order->fresh()->forceFill(['renewal_source_membership_id' => $target->id])->save())->toThrow(LogicException::class);
+    expect(fn () => app(RenewPaidMembership::class)->handle($this->actor, $order->id, $this->source->id))->toThrow(ValidationException::class);
+    expect($order->fresh()->renewal_source_membership_id)->toBeNull()->and($this->source->fresh()->entries_remaining)->toBe(3);
 });

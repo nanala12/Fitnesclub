@@ -20,13 +20,19 @@ const { isCurrentUrl } = useCurrentUrl();
         <li v-for="item in items" :key="toUrl(item.href)">
             <Link
                 :href="item.href"
-                :aria-current="isCurrentUrl(item.href) ? 'page' : undefined"
+                :aria-current="
+                    (item.isActive ?? isCurrentUrl(item.href))
+                        ? 'page'
+                        : undefined
+                "
                 :class="[
                     'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
                     inverse
                         ? 'text-sidebar-foreground hover:bg-white/10 focus-visible:outline-white aria-[current=page]:bg-white/15'
                         : 'text-foreground hover:bg-muted focus-visible:outline-ring aria-[current=page]:bg-muted',
-                    isCurrentUrl(item.href) ? 'font-semibold' : '',
+                    (item.isActive ?? isCurrentUrl(item.href))
+                        ? 'font-semibold'
+                        : '',
                 ]"
                 @click="emit('select')"
             >

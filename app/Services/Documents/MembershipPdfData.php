@@ -32,11 +32,11 @@ final readonly class MembershipPdfData
             || ($snapshot['price_grosz'] ?? null) !== $order->amount_grosz || ($snapshot['currency'] ?? null) !== $order->currency
             || ! in_array($kind, ['time', 'entries'], true)
             || ($kind === 'time' && (! is_int($months) || $months < 1 || $entries !== null || $membership->entries_granted !== null))
-            || ($kind === 'entries' && ($months !== null || ! is_int($entries) || $entries < 1 || $membership->entries_granted === null || $membership->entries_granted < $entries))
+            || ($kind === 'entries' && (($months !== null && (! is_int($months) || $months < 1 || $months > 65535)) || ! is_int($entries) || $entries < 1 || $membership->entries_granted === null || $membership->entries_granted < $entries))
             || ($membership->starts_on === null && $membership->expires_on !== null)
             || ($membership->starts_on !== null && $membership->activated_at === null && $membership->renewed_from_id === null)
-            || ($kind === 'time' && $membership->starts_on !== null && $membership->expires_on === null)
-            || ($kind === 'entries' && $membership->expires_on !== null)) {
+            || ($months !== null && $membership->starts_on !== null && $membership->expires_on === null)
+            || ($kind === 'entries' && $months === null && $membership->expires_on !== null)) {
             throw new MembershipPdfException('invalid_document_terms');
         }
 

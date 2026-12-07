@@ -5,7 +5,6 @@ import PublicSeo from '@/components/public/PublicSeo.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import { Button } from '@/components/ui/button';
 import { pricing, contact } from '@/routes/public';
-import { create } from '@/routes/checkout';
 import type { PublicMembershipPlan } from '@/types/plans';
 import type { PriceCategory, PublicPriceCategory } from '@/types/pricing';
 import type { ClubInfo } from '@/types/public';
@@ -14,20 +13,42 @@ const props = defineProps<{
     plans: PublicMembershipPlan[];
     priceCategories: PublicPriceCategory[];
     categories: PriceCategory[];
-    featuredPlans: PublicMembershipPlan[];
 }>();
 const page = usePage<{ club: ClubInfo | null }>();
 const selected = ref('all');
+const categoriesExpanded = ref(false);
 const visibleCategories = computed(() =>
-    props.priceCategories.filter(
+    (selected.value === 'all' && !categoriesExpanded.value
+        ? props.priceCategories.slice(0, 4)
+        : props.priceCategories
+    ).filter(
         (category) =>
             selected.value === 'all' || category.category === selected.value,
     ),
 );
+const availableCategories = computed(() =>
+    props.categories.filter((option) =>
+        props.priceCategories.some(
+            (category) =>
+                category.category === option.value && category.items.length > 0,
+        ),
+    ),
+);
 const filters = computed(() => [
     { value: 'all', label: 'Wszystkie' },
-    ...props.categories,
+    ...(categoriesExpanded.value
+        ? availableCategories.value
+        : availableCategories.value.slice(0, 4)),
 ]);
+function toggleCategories(): void {
+    categoriesExpanded.value = !categoriesExpanded.value;
+    if (
+        !categoriesExpanded.value &&
+        !filters.value.some((filter) => filter.value === selected.value)
+    ) {
+        selected.value = 'all';
+    }
+}
 </script>
 <template>
     <PublicSeo
@@ -58,6 +79,7 @@ const filters = computed(() => [
                 Wybierz kategorię, aby znaleźć interesującą Cię usługę.
             </p>
             <div
+                id="price-category-filters"
                 class="pricing-filters"
                 role="group"
                 aria-label="Kategorie cennika"
@@ -75,6 +97,21 @@ const filters = computed(() => [
                     {{ filter.label }}
                 </button>
             </div>
+            <Button
+                v-if="availableCategories.length > 4"
+                type="button"
+                variant="outline"
+                class="mb-6"
+                :aria-expanded="categoriesExpanded"
+                aria-controls="price-category-filters price-categories"
+                @click="toggleCategories"
+            >
+                {{
+                    categoriesExpanded
+                        ? 'Pokaż mniej kategorii'
+                        : `Pokaż wszystkie kategorie (${availableCategories.length})`
+                }}
+            </Button>
             <p class="sr-only" role="status" aria-live="polite">
                 Widocznych kategorii: {{ visibleCategories.length }}
             </p>
@@ -92,7 +129,14 @@ const filters = computed(() => [
                             :key="item.id"
                             class="pricing-row"
                         >
-                            <dt>{{ item.name }}</dt>
+                            <dt>
+                                {{ item.name
+                                }}<span
+                                    v-if="item.validityLabel"
+                                    class="mt-1 block text-xs leading-relaxed"
+                                    >{{ item.validityLabel }}</span
+                                >
+                            </dt>
                             <dd>
                                 <span>{{ item.priceLabel }}</span
                                 ><Link
@@ -138,63 +182,6 @@ const filters = computed(() => [
             <Button v-else as-child class="mt-4"
                 ><Link :href="contact()">Kontakt z klubem →</Link></Button
             >
-        </section>
-        <section
-            id="karnety"
-            aria-labelledby="popular-plans-title"
-            class="pricing-section"
-        >
-            <p class="pricing-eyebrow">Siłownia</p>
-            <h2 id="popular-plans-title">Najpopularniejsze karnety</h2>
-            <p class="pricing-sub">
-                Wybierz opcję dopasowaną do częstotliwości i godzin treningu.
-            </p>
-            <div v-if="featuredPlans.length" class="pricing-plans">
-                <article
-                    v-for="(plan, index) in featuredPlans"
-                    :key="plan.id"
-                    class="pricing-plan"
-                    :class="{ 'pricing-plan-emphasis': index === 1 }"
-                >
-                    <p class="pricing-eyebrow">
-                        {{
-                            plan.kind === 'time'
-                                ? 'Karnet czasowy'
-                                : 'Karnet z limitem wejść'
-                        }}
-                    </p>
-                    <h3>{{ plan.name }}</h3>
-                    <p v-if="plan.description" class="pricing-plan-description">
-                        {{ plan.description }}
-                    </p>
-                    <p class="pricing-plan-price">{{ plan.priceLabel }}</p>
-                    <p class="pricing-plan-unit">
-                        {{
-                            plan.kind === 'entries'
-                                ? `Liczba wejść: ${plan.includedEntries} • bez ograniczenia czasowego`
-                                : plan.durationMonths === 1
-                                  ? 'za miesiąc'
-                                  : `Liczba miesięcy: ${plan.durationMonths}`
-                        }}
-                    </p>
-                    <Button as-child class="mt-auto w-full"
-                        ><Link :href="create({ query: { plan: plan.id } })"
-                            >Kup karnet →<span class="sr-only">
-                                {{ plan.name }}</span
-                            ></Link
-                        ></Button
-                    >
-                </article>
-            </div>
-            <EmptyState
-                v-else
-                title="Wyróżnione karnety pojawią się wkrótce"
-                description="Aktualne pozycje oferty znajdziesz w pełnym cenniku powyżej."
-            />
-            <p class="pricing-notice">
-                Ważność karnetów czasowych rozpoczyna się przy pierwszej wizycie
-                w klubie. Karnety wejściowe nie mają ograniczenia czasowego.
-            </p>
         </section>
     </div>
 </template>
@@ -328,59 +315,10 @@ const filters = computed(() => [
     margin: 9px 0 0;
     font-size: 14px;
 }
-.pricing-plans {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
-}
-.pricing-plan {
-    min-width: 0;
-    border: 1px solid var(--color-border);
-    border-radius: 18px;
-    background: var(--color-card);
-    padding: 26px;
-    display: flex;
-    flex-direction: column;
-    min-height: 319px;
-}
-.pricing-plan-emphasis {
-    border: 2px solid var(--color-primary);
-    background: var(--color-secondary);
-}
-.pricing-plan h3 {
-    font-size: 21px;
-    font-weight: 700;
-    margin: 17px 0 8px;
-    overflow-wrap: anywhere;
-}
-.pricing-plan-description {
-    color: var(--color-muted-foreground);
-    font-size: 14px;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
-.pricing-plan-price {
-    font-weight: 800;
-    font-size: 37px;
-    margin: 24px 0 0;
-    letter-spacing: -1px;
-    overflow-wrap: anywhere;
-}
-.pricing-plan-unit {
-    color: var(--color-muted-foreground);
-    font-size: 13px;
-    margin-bottom: 24px;
-}
-.pricing-notice {
-    font-size: 13px;
-    color: var(--color-muted-foreground);
-    margin-top: 20px;
-}
 @media (max-width: 800px) {
     .pricing-hero {
         padding: 10px 0 40px;
     }
-    .pricing-plans,
     .pricing-categories {
         grid-template-columns: 1fr;
     }
@@ -389,9 +327,6 @@ const filters = computed(() => [
     }
     .pricing-section h2 {
         font-size: 28px;
-    }
-    .pricing-plan {
-        min-height: 290px;
     }
     .pricing-hero h1 {
         letter-spacing: -1.5px;

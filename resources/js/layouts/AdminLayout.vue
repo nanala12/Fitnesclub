@@ -1,12 +1,22 @@
 <script setup lang="ts">
 import {
+    CalendarDays,
     ClipboardList,
+    ContactRound,
+    FileClock,
+    FileText,
+    History,
+    Images,
     LayoutGrid,
+    Mail,
+    Newspaper,
+    PanelsTopLeft,
+    Settings,
+    ShoppingBag,
+    Tags,
+    Ticket,
     UserRound,
     Users,
-    Images,
-    PanelsTopLeft,
-    Newspaper,
 } from '@lucide/vue';
 import ContactSettingsController from '@/actions/App/Http/Controllers/Admin/Cms/ContactSettingsController';
 import ClassScheduleController from '@/actions/App/Http/Controllers/Admin/Cms/ClassScheduleController';
@@ -29,60 +39,91 @@ import { index as memberships } from '@/routes/memberships';
 import type { PanelLayoutProps } from '@/types';
 withDefaults(defineProps<PanelLayoutProps>(), {
     navigation: () => [
+        { title: 'Pulpit', href: adminDashboard(), icon: LayoutGrid },
+    ],
+    navigationGroups: () => [
         {
-            title: 'Panel administratora',
-            href: adminDashboard(),
-            icon: LayoutGrid,
+            title: 'Sprzedaż',
+            icon: ShoppingBag,
+            defaultOpen: true,
+            items: [
+                {
+                    title: 'Historia sprzedaży',
+                    href: sales(),
+                    icon: ClipboardList,
+                },
+                { title: 'Obsługa karnetów', href: reception(), icon: Ticket },
+                {
+                    title: 'Karnety i ceny',
+                    href: MembershipPlanController.index(),
+                    icon: Tags,
+                },
+                {
+                    title: 'Cennik usług',
+                    href: PriceListController.index(),
+                    icon: LayoutGrid,
+                },
+            ],
         },
-        { title: 'Sprzedaż i karnety', href: sales(), icon: ClipboardList },
-        { title: 'Pracownicy', href: employees(), icon: Users },
         {
-            title: 'Kategorie i usługi cennika',
-            href: PriceListController.index(),
-            icon: ClipboardList,
-        },
-        {
-            title: 'Karnety i cennik',
-            href: MembershipPlanController.index(),
-            icon: ClipboardList,
-        },
-        {
-            title: 'Kafelki oferty',
-            href: HomepageContentController.index('kafelki'),
+            title: 'Strona klubu',
             icon: PanelsTopLeft,
+            items: [
+                {
+                    title: 'Kafelki oferty',
+                    href: HomepageContentController.index('kafelki'),
+                    icon: PanelsTopLeft,
+                },
+                {
+                    title: 'Karuzela',
+                    href: HomepageContentController.index('karuzela'),
+                    icon: Images,
+                },
+                {
+                    title: 'Aktualności',
+                    href: NewsPostController.index(),
+                    icon: Newspaper,
+                },
+                {
+                    title: 'Galeria',
+                    href: GalleryController.index(),
+                    icon: Images,
+                },
+                {
+                    title: 'Grafik zajęć',
+                    href: ClassScheduleController.index(),
+                    icon: CalendarDays,
+                },
+                {
+                    title: 'Regulamin',
+                    href: RegulationController.index(),
+                    icon: FileText,
+                },
+                {
+                    title: 'Kontakt i godziny',
+                    href: ContactSettingsController.index(),
+                    icon: ContactRound,
+                },
+            ],
         },
         {
-            title: 'Karuzela',
-            href: HomepageContentController.index('karuzela'),
-            icon: Images,
+            title: 'Administracja',
+            icon: Settings,
+            items: [
+                { title: 'Pracownicy', href: employees(), icon: Users },
+                { title: 'Historia zmian', href: audit(), icon: History },
+                { title: 'Wysyłki PDF', href: deliveries(), icon: Mail },
+            ],
         },
         {
-            title: 'Aktualności',
-            href: NewsPostController.index(),
-            icon: Newspaper,
+            title: 'Moje konto',
+            icon: UserRound,
+            items: [
+                { title: 'Mój profil', href: edit(), icon: UserRound },
+                { title: 'Moje karnety', href: memberships(), icon: Ticket },
+                { title: 'Moje zamówienia', href: orders(), icon: FileClock },
+            ],
         },
-        { title: 'Galeria', href: GalleryController.index(), icon: Images },
-        {
-            title: 'Regulamin',
-            href: RegulationController.index(),
-            icon: ClipboardList,
-        },
-        {
-            title: 'Kontakt i godziny',
-            href: ContactSettingsController.index(),
-            icon: ClipboardList,
-        },
-        {
-            title: 'Grafik zajęć',
-            href: ClassScheduleController.index(),
-            icon: ClipboardList,
-        },
-        { title: 'Historia zmian', href: audit(), icon: ClipboardList },
-        { title: 'Wysyłki PDF', href: deliveries(), icon: ClipboardList },
-        { title: 'Moje karnety', href: memberships(), icon: ClipboardList },
-        { title: 'Moje zamówienia', href: orders(), icon: ClipboardList },
-        { title: 'Obsługa karnetów', href: reception(), icon: ClipboardList },
-        { title: 'Mój profil', href: edit(), icon: UserRound },
     ],
 });
 </script>
@@ -91,6 +132,7 @@ withDefaults(defineProps<PanelLayoutProps>(), {
         title="Panel administratora"
         :breadcrumbs="breadcrumbs"
         :navigation="navigation"
+        :navigation-groups="navigationGroups"
         ><slot
     /></PanelLayout>
 </template>

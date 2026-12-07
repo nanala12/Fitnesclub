@@ -52,9 +52,9 @@ defineProps<{
             inputmode="tel"
             required
             maxlength="24"
-            :autocomplete="`section-${prefix} tel`"
+            :autocomplete="`section-${prefix} tel-national`"
             :error="errors[`${prefix}.phone`]"
-            hint="Np. +48 600 111 222"
+            hint="Wpisz 9 cyfr, np. 555 334 333."
             :disabled="disabled"
         />
     </div>

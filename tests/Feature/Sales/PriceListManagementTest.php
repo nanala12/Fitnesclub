@@ -77,12 +77,12 @@ test('public categories contain plans and services directly in their configured 
     $action = app(ManagePriceList::class);
     $action->save($this->admin, 'service', null, directServiceData(['is_published' => true, 'sort_order' => 1]));
     $action->save($this->admin, 'service', null, directServiceData(['name' => 'Ukryta usługa']));
-    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->missing('groups')->has('priceCategories', 1)->where('priceCategories.0.name', 'Fizjoterapia')->has('priceCategories.0.items', 2)->where('priceCategories.0.items.0.priceLabel', '120,50 zł')->where('priceCategories.0.items.1.priceLabel', '150,00 zł')->has('featuredPlans', 1)->missing('plans.0.groupId'));
+    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->missing('groups')->has('priceCategories', 1)->where('priceCategories.0.name', 'Fizjoterapia')->has('priceCategories.0.items', 2)->where('priceCategories.0.items.0.priceLabel', '120,50 zł')->where('priceCategories.0.items.1.priceLabel', '150,00 zł')->missing('featuredPlans')->missing('plans.0.groupId'));
     $plan->forceFill(['price_grosz' => 16999])->save();
-    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->where('priceCategories.0.items.1.priceLabel', '169,99 zł')->where('featuredPlans.0.priceLabel', '169,99 zł'));
+    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->where('priceCategories.0.items.1.priceLabel', '169,99 zł')->missing('featuredPlans'));
     $category = PriceListCategory::where('key', 'therapy')->sole();
     $action->save($this->admin, 'category', $category->id, ['name' => 'Fizjoterapia', 'is_published' => false, 'sort_order' => 0, 'revision' => 0]);
-    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->has('priceCategories', 0)->has('plans', 0)->has('featuredPlans', 0));
+    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->has('priceCategories', 0)->has('plans', 0)->missing('featuredPlans'));
 });
 
 test('plan editor assigns category directly and rejects a removed group field', function () {

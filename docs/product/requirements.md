@@ -54,7 +54,7 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 | WEB-004 | Strona prezentuje karuzelę slajdów zawierających zdjęcia i opisy. | MUST | CONFIRMED |
 | WEB-005 | Cennik pokazuje tylko plany udostępnione do sprzedaży. | MUST | PROPOSED |
 | WEB-006 | Strona działa czytelnie na urządzeniach mobilnych; publiczne strony wspierają indeksowanie. | MUST | PROPOSED |
-| WEB-007 | Cennik odwzorowuje `activefit-cennik.html`: filtr „Wszystkie” oraz kategorie dodawane, edytowane i sortowane przez administratora (początkowo Siłownia/Trening personalny/Fizjoterapia/Zabiegi/Pozostałe), kategorie z bezpośrednią listą karnetów/usług i cen, sekcja kontaktowa oraz osobne maksymalnie trzy wyróżnione karnety. Ukryte kategorie i pozycje nie są publiczne. | MUST | CONFIRMED — 2026-11-20; aktualizacja 2026-11-23 |
+| WEB-007 | Cennik odwzorowuje `activefit-cennik.html`: filtr „Wszystkie” oraz kategorie dodawane, edytowane i sortowane przez administratora (początkowo Siłownia/Trening personalny/Fizjoterapia/Zabiegi/Pozostałe), kategorie z bezpośrednią listą karnetów/usług i cen, sekcja kontaktowa; bez osobnej sekcji „Najpopularniejsze karnety” (usunięta na prośbę właścicielki 2026-11-30). Ukryte kategorie i pozycje nie są publiczne. | MUST | CONFIRMED — 2026-11-20; aktualizacja 2026-11-23 |
 
 **AC-WEB-01** — Given administrator opublikuje kafelek lub slajd, When odwiedzający otworzy odpowiedni widok, Then widzi opublikowany element we wskazanej kolejności, bez elementów ukrytych.
 
@@ -353,3 +353,21 @@ Administrator może wyłączyć cały publiczny grafik. Po wyłączeniu znika pr
 ## Zmiana operatora płatności — 2026-11-30 (CONFIRMED)
 
 Właścicielka wybrała PayU zamiast Przelewy24. Nowe zamówienia online mają metodę `payu`; historyczne zamówienia/płatności Przelewy24 zachowują operatora, kwoty i historię. Nie przenosimy automatycznie oczekujących transakcji między operatorami. PAY-* i NFR-003 pozostają wymaganiami weryfikacji rzeczywistej opłaty, teraz przez PayU. Powrót przeglądarki nie potwierdza opłaty; dopiero zweryfikowany status COMPLETED pozwala wydać jeden karnet i zlecić PDF. Nowy karnet nadal oczekuje na pierwszą wizytę według ACT-01. Decyzja nie zatwierdza nowych zwrotów/anulowań przez personel, rat, płatności cyklicznych ani zmiany retencji.
+
+## Potwierdzenie importu treści — 2026-11-30
+
+Właścicielka zleciła skopiowanie publicznych treści z `https://www.activefit.pl/` do rozwijanej lokalnej aplikacji. Stare pakiety 4/8 treningów przenosimy jako karnety online **bez ograniczenia czasowego**, zgodnie z obecnymi regułami aplikacji, mimo terminów widocznych w starym cenniku. Wszystkie 53 niedatowane aktualności przenosimy jako **szkice do przeglądu**, bez publikowania ich jako nowych wpisów. Dawny regulamin epidemiczny zachowujemy jako szkic bez zmiany obecnej opublikowanej wersji. Istniejące dane sprzedażowe i statystyki administratora pozostają źródłem prawdy. Szczegóły i wynik: `docs/operations/legacy-content-import.md`.
+
+## Wprowadzanie numerów telefonu — 2026-12-01
+
+Właścicielka potwierdziła krajowy sposób wprowadzania polskich numerów we wszystkich formularzach: 9 cyfr, np. `555 334 333`, bez wpisywania `+48`. Dotyczy rejestracji, własnego profilu, pracowników, zakupów dla siebie/innej osoby, sprzedaży w recepcji, wyszukiwania karnetów i sprzedaży oraz kontaktu klubu. Spacje i myślniki mogą być pomijane. Serwer normalizuje taki numer do dotychczasowego zapisu `+48` + 9 cyfr przed walidacją unikalności i wyszukiwaniem. Nie zmieniamy historycznych snapshotów ani zasad rozdzielenia danych gości i kont (ACC-007–010, ORD, STAFF). Istniejące międzynarodowe zapisy zachowują zgodność.
+
+## Skrót oferty na stronie głównej — 2026-12-01
+
+Strona główna pokazuje najwyżej 6 opublikowanych kafelków według kolejności ustawionej w CMS. Pod kafelkami znajduje się przycisk „Przejdź do oferty”, prowadzący do `/oferta`, gdzie pozostają dostępne wszystkie opublikowane pozycje. Dla pustej oferty zachowujemy dotychczasowy komunikat. Uzupełnienie WEB-001/003 i CMS-006.
+
+## Zmiana zasad karnetów wejściowych — 2026-12-01
+
+**Potwierdzone przez właścicielkę:** nowe zakupy pakietu 4 wejść mają ważność 1 miesiąc, a 8 wejść — 2 miesiące. Pozostałe liczby wejść zachowują dotychczasowe zasady ważności. Okres zaczyna się przy pierwszej wizycie według ACT-01, z dotychczasowym wyliczaniem dat końcowych włącznie i strefą Europe/Warsaw. Po upływie okresu niewykorzystane wejścia nie uprawniają do wizyty.
+
+Kolejny zakup karnetu wejściowego tworzy osobny karnet oczekujący na aktywację przy swojej pierwszej wizycie. Nie dodajemy wejść ani nie przenosimy salda z poprzedniego karnetu. Nowych zakupów wejściowych nie wolno wiązać jako przedłużeń. Zasada zastępuje wcześniejszą zgodę na sumowanie wejść i przejście 4 → 8 w jednym łańcuchu, a także ustalenie o bezterminowych nowych pakietach 4/8 z importu. Czasowe karnety bez limitu wejść nadal mogą być przedłużane według poprzednich reguł. Snapshotów, dat i sald już kupionych karnetów nie przeliczamy; wcześniej zlecone i powiązane zakupy rozliczamy według ich zapisanych warunków.

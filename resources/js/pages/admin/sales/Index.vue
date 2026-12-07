@@ -141,7 +141,7 @@ function reset() {
             v-model="searchForm.phone"
             label="Numer telefonu"
             type="tel"
-            hint="Np. +48 600 111 222"
+            hint="Wpisz 9 cyfr, np. 555 334 333."
             :error="searchForm.errors.phone"
         />
         <FormField

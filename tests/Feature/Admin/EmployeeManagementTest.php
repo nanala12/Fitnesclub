@@ -60,7 +60,7 @@ test('admin listing is paginated and exposes only team contact data', function (
 test('admin creates an invited staff account with the chosen allowed role and redacted audit', function (string $role) {
     Queue::fake();
     $admin = User::factory()->admin()->create();
-    $this->actingAs($admin)->post(route('admin.employees.store'), employeeData(['role' => $role, 'email' => 'NEW-STAFF@EXAMPLE.TEST', 'phone' => '0048 (600) 700-800']))->assertSessionHasNoErrors()->assertRedirect();
+    $this->actingAs($admin)->post(route('admin.employees.store'), employeeData(['role' => $role, 'email' => 'NEW-STAFF@EXAMPLE.TEST', 'phone' => '600 700 800']))->assertSessionHasNoErrors()->assertRedirect();
     $employee = User::where('email', 'new-staff@example.test')->sole();
     expect($employee->role->value)->toBe($role)->and($employee->phone)->toBe('+48600700800')
         ->and($employee->hasPendingStaffInvitation())->toBeTrue()->and($employee->email_verified_at)->toBeNull()

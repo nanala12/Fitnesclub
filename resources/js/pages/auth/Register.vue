@@ -66,12 +66,12 @@ defineOptions({
 
             <FormField
                 id="phone"
-                label="Telefon z kierunkowym kraju"
+                label="Telefon"
                 type="tel"
                 name="phone"
-                autocomplete="tel"
-                placeholder="+48 600 700 800"
-                hint="Podaj numer razem z kierunkowym kraju, np. +48."
+                autocomplete="tel-national"
+                placeholder="555 334 333"
+                hint="Wpisz 9 cyfr, np. 555 334 333."
                 :error="errors.phone"
                 required
             />

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import MembershipPlanController from '@/actions/App/Http/Controllers/Admin/MembershipPlanController';
 import ActionButton from '@/components/shared/ActionButton.vue';
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
@@ -27,6 +27,9 @@ const form = useForm({
     sort_order: props.plan?.sort_order.toString() ?? '0',
     revision: props.plan?.revision ?? 0,
 });
+const entryMonths = computed(
+    () => ({ 4: 1, 8: 2 })[Number(form.included_entries)] ?? null,
+);
 const confirmOpen = ref(false);
 function save() {
     form.transform((data) => ({
@@ -193,6 +196,18 @@ function save() {
                     hint="Np. 4 lub 8 wejść."
                     :error="form.errors.included_entries"
                 />
+                <p
+                    v-if="form.kind === 'entries'"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{
+                        entryMonths
+                            ? `Ważność: ${entryMonths} mies. od pierwszej wizyty.`
+                            : 'Bez ograniczenia czasowego — do wykorzystania wejść.'
+                    }}
+                    Każdy zakup tworzy osobny karnet. Niewykorzystane wejścia
+                    nie są przenoszone.
+                </p>
                 <FormField
                     id="sort_order"
                     v-model="form.sort_order"

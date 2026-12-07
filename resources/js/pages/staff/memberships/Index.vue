@@ -41,7 +41,7 @@ function submit() {
             v-model="form.phone"
             type="tel"
             label="Telefon posiadacza"
-            hint="Pełny numer, np. +48 600 111 222. Wspólny numer może należeć do kilku osób."
+            hint="Wpisz 9 cyfr, np. 555 334 333. Wspólny numer może należeć do kilku osób."
             :error="form.errors.phone"
             :disabled="form.processing"
         />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Mail, MapPin, Phone } from '@lucide/vue';
 import PublicSeo from '@/components/public/PublicSeo.vue';
 import PublicHeading from '@/components/public/PublicHeading.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
@@ -25,28 +26,66 @@ defineProps<{ club: ClubInfo | null; openingHours: OpeningHour[] }>();
                 ><p v-if="club.name" class="font-semibold break-words">
                     {{ club.name }}
                 </p>
-                <address
-                    v-if="club.address"
-                    class="leading-relaxed break-words not-italic"
-                >
-                    {{ club.address }}<br />{{ club.postalCode }}
-                    {{ club.city }}
-                </address>
-                <p v-if="club.phone">
-                    <a
-                        v-if="club.phoneHref"
-                        :href="club.phoneHref"
-                        class="inline-flex min-h-11 items-center font-bold text-primary"
-                        >{{ club.phone }}</a
-                    ><span v-else>{{ club.phone }}</span>
-                </p>
-                <p v-if="club.email">
-                    <a
-                        :href="`mailto:${club.email}`"
-                        class="inline-flex min-h-11 items-center font-bold break-all text-primary"
-                        >{{ club.email }}</a
-                    >
-                </p>
+                <dl class="space-y-5">
+                    <div v-if="club.address">
+                        <dt
+                            class="flex items-center gap-2 text-sm font-semibold text-muted-foreground"
+                        >
+                            <MapPin
+                                class="size-4 text-primary"
+                                aria-hidden="true"
+                            />Adres
+                        </dt>
+                        <dd class="mt-1.5 pl-6">
+                            <address
+                                class="leading-relaxed break-words not-italic"
+                            >
+                                {{ club.address }}<br />{{ club.postalCode }}
+                                {{ club.city }}
+                            </address>
+                        </dd>
+                    </div>
+                    <div v-if="club.phone">
+                        <dt
+                            class="flex items-center gap-2 text-sm font-semibold text-muted-foreground"
+                        >
+                            <Phone
+                                class="size-4 text-primary"
+                                aria-hidden="true"
+                            />Telefon
+                        </dt>
+                        <dd class="pl-6">
+                            <a
+                                v-if="club.phoneHref"
+                                :href="club.phoneHref"
+                                class="inline-flex min-h-11 items-center font-bold break-all text-primary"
+                                >{{ club.phone }}</a
+                            >
+                            <span
+                                v-else
+                                class="inline-flex min-h-11 items-center break-all"
+                                >{{ club.phone }}</span
+                            >
+                        </dd>
+                    </div>
+                    <div v-if="club.email">
+                        <dt
+                            class="flex items-center gap-2 text-sm font-semibold text-muted-foreground"
+                        >
+                            <Mail
+                                class="size-4 text-primary"
+                                aria-hidden="true"
+                            />Adres e-mail
+                        </dt>
+                        <dd class="min-w-0 pl-6">
+                            <a
+                                :href="`mailto:${club.email}`"
+                                class="inline-flex min-h-11 items-center font-bold break-all text-primary"
+                                >{{ club.email }}</a
+                            >
+                        </dd>
+                    </div>
+                </dl>
                 <a
                     v-if="club.mapUrl"
                     :href="club.mapUrl"

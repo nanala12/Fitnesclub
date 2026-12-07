@@ -33,7 +33,7 @@ test('registration rejects duplicate registered contacts after normalization', f
         ->assertSessionHasErrors($field);
     $this->assertDatabaseCount('users', 1);
     $this->assertGuest();
-})->with([['email', 'EXISTING@EXAMPLE.TEST'], ['phone', '0048 600-700-800'], ['phone', '+48 (600) 700 800']]);
+})->with([['email', 'EXISTING@EXAMPLE.TEST'], ['phone', '0048 600-700-800'], ['phone', '+48 (600) 700 800'], ['phone', '600 700 800'], ['phone', '600700800']]);
 
 test('registration refuses access field injection', function (string $field, mixed $value) {
     $this->post(route('register.store'), registrationData([$field => $value]))->assertSessionHasErrors($field);
@@ -41,10 +41,10 @@ test('registration refuses access field injection', function (string $field, mix
     $this->assertGuest();
 })->with([['role', 'admin'], ['role', 'employee'], ['suspended_at', '2026-11-12 10:00:00'], ['is_active', true], ['email_verified_at', '2026-11-12 10:00:00'], ['id', 100]]);
 
-test('registration requires a canonicalizable international phone', function (mixed $phone) {
+test('registration rejects malformed phone numbers', function (mixed $phone) {
     $this->post(route('register.store'), registrationData(['phone' => $phone]))->assertSessionHasErrors('phone');
     $this->assertDatabaseCount('users', 0);
-})->with([null, '', '600700800', '+0001234567', '+48600700800extension1', [['+48600700800']], '+1234567890123456']);
+})->with([null, '', '60070080', '+0001234567', '+48600700800extension1', [['+48600700800']], '+1234567890123456']);
 
 test('registered phone uniqueness is also enforced by the database', function () {
     User::factory()->create(['phone' => '+48600700800']);
@@ -114,3 +114,8 @@ test('malformed login identifiers are rejected without server errors', function 
     $this->post(route('login.store'), ['email' => ['invalid'], 'password' => 'password'])->assertSessionHasErrors('email');
     $this->assertGuest();
 });
+
+test('registration accepts Polish national phone input', function (string $phone) {
+    $this->post(route('register.store'), registrationData(['phone' => $phone]))->assertSessionHasNoErrors();
+    expect(User::where('email', 'new@example.test')->sole()->phone)->toBe('+48600700800');
+})->with(['600700800', '600 700 800', '600-700-800']);

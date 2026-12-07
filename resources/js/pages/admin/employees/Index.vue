@@ -75,10 +75,28 @@ defineOptions({
                                 : 'Dostęp włączony'
                         }}
                     </p>
-                    <p class="text-sm">{{ employee.email }}</p>
-                    <p class="text-sm">
-                        {{ employee.phone || 'Brak telefonu' }}
-                    </p>
+                    <dl class="space-y-2 pt-2 text-sm">
+                        <div>
+                            <dt
+                                class="text-xs font-semibold text-muted-foreground"
+                            >
+                                Adres e-mail
+                            </dt>
+                            <dd class="mt-0.5 break-all">
+                                {{ employee.email }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt
+                                class="text-xs font-semibold text-muted-foreground"
+                            >
+                                Telefon
+                            </dt>
+                            <dd class="mt-0.5 break-all">
+                                {{ employee.phone || 'Brak telefonu' }}
+                            </dd>
+                        </div>
+                    </dl>
                     <p
                         v-if="employee.invitationPending"
                         class="text-sm text-muted-foreground"

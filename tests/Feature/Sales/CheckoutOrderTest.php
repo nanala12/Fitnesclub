@@ -26,14 +26,14 @@ beforeEach(function () {
     $this->regulation->forceFill(['version_number' => 1, 'body' => '<p>Regulamin.</p>', 'published_at' => now()->subMinute(), 'created_by_user_id' => User::factory()->admin()->create()->id])->save();
     $this->input = [
         'membership_plan_id' => $this->plan->id, 'plan_revision' => 0, 'for_other_person' => false,
-        'purchaser' => ['first_name' => ' Ania ', 'last_name' => ' Testowa ', 'email' => ' BUYER@example.test ', 'phone' => '0048 (600) 111-222'],
+        'purchaser' => ['first_name' => ' Ania ', 'last_name' => ' Testowa ', 'email' => ' BUYER@example.test ', 'phone' => '600 111 222'],
         'accept_regulations' => true, 'accepted_regulation_version_id' => $this->regulation->id,
     ];
 });
 
 function checkoutRecipient(): array
 {
-    return ['first_name' => 'Jan', 'last_name' => 'Testowy', 'email' => ' HOLDER@example.test ', 'phone' => '+48 600 333 444'];
+    return ['first_name' => 'Jan', 'last_name' => 'Testowy', 'email' => ' HOLDER@example.test ', 'phone' => '600 333 444'];
 }
 
 function assertCheckoutInvalid(array $input, string $field): void
@@ -137,7 +137,7 @@ test('checkout validates required and nested person fields', function (string $f
 })->with([
     ['membership_plan_id', null], ['plan_revision', null], ['plan_revision', -1], ['for_other_person', 'yes'],
     ['purchaser', 'invalid'], ['purchaser.first_name', ' '], ['purchaser.last_name', str_repeat('x', 121)],
-    ['purchaser.email', 'invalid'], ['purchaser.phone', '600111222'], ['accept_regulations', false],
+    ['purchaser.email', 'invalid'], ['purchaser.phone', '60011122'], ['accept_regulations', false],
     ['accepted_regulation_version_id', null],
 ]);
 

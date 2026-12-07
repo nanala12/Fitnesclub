@@ -52,7 +52,7 @@ class MembershipController extends Controller
             $request->merge(['phone' => PhoneNumber::normalize($request->input('phone'))]);
         }
         $data = $request->validate(['phone' => ['nullable', 'string', 'regex:/^\+[1-9][0-9]{6,14}$/D']],
-            ['phone.regex' => 'Podaj pełny numer z prefiksem kraju, np. +48 600 111 222.']);
+            ['phone.regex' => 'Podaj 9 cyfr numeru telefonu, np. 555 334 333.']);
         $request->session()->put('staff_holder_phone', $data['phone'] ?? null);
 
         return to_route('staff.memberships.index');

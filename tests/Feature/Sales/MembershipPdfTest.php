@@ -140,9 +140,9 @@ test('paid future renewal PDF shows its actual scheduled period now', function (
     expect($delivery->fresh()->storage_path)->not->toBeNull()->and($renewal->activated_at)->toBeNull();
 });
 
-test('entry rollover PDF separates purchased allowance from total transferred grant', function () {
+test('historically bound entry rollover PDF separates purchased allowance from total transferred grant', function () {
     app(ActivateMembership::class)->handle($this->staff, $this->member->id);
-    $order = Order::factory()->create(['membership_plan_id' => $this->plan->id, 'holder_first_name' => 'Żaneta', 'holder_last_name' => 'Łącka',
+    $order = Order::factory()->create(['membership_plan_id' => $this->plan->id, 'holder_first_name' => 'Żaneta', 'holder_last_name' => 'Łącka', 'renewal_source_membership_id' => $this->member->id,
         'accepted_regulation_version_id' => $this->order->accepted_regulation_version_id, 'regulation_accepted_at' => now()]);
     pdfConfirmFixture($order);
     $renewal = app(RenewPaidMembership::class)->handle($this->staff, $order->id, $this->member->id);
