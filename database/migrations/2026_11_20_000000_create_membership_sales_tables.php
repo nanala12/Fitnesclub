@@ -169,6 +169,7 @@ return new class extends Migration
             }
             $this->tableChecks[$table->getTable()][$table->getTable().'_'.$column.'_check_'.$index] = $expression;
         }
+
         return $table->rawColumn($column, $definition)->nullable($nullable);
     }
 

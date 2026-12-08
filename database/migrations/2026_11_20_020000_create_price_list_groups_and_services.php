@@ -35,7 +35,7 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE price_list_services ADD CONSTRAINT price_list_services_price_grosz_check_0 CHECK (price_grosz >= 0 AND price_grosz <= 9223372036854775807)");
+            DB::statement('ALTER TABLE price_list_services ADD CONSTRAINT price_list_services_price_grosz_check_0 CHECK (price_grosz >= 0 AND price_grosz <= 9223372036854775807)');
         }
         Schema::table('membership_plans', function (Blueprint $table): void {
             if (DB::getDriverName() === 'sqlite') {
