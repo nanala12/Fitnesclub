@@ -1,16 +1,19 @@
 <?php
 
+use App\Models\Membership;
 use App\Models\MembershipPlan;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 // TestCase guards the connection; migrate only this isolated test database.
 beforeEach(function () {
-    $paths = array_values(array_filter(glob(database_path('migrations/*.php')), fn (string $path): bool => basename($path) <= '2026_11_23_010000_assign_prices_directly_to_categories.php'));
-    $this->artisan('migrate', ['--force' => true, '--path' => $paths, '--realpath' => true])->assertSuccessful();
+    $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+    expect(DB::table('migrations')->count())->toBe(count(glob(database_path('migrations/*.php'))));
 });
 
 afterEach(function () {
@@ -55,4 +58,38 @@ test('migrated money columns preserve bounds nullability currency checks and def
             expect(DB::table($table)->where('id', $copyId)->value('currency'))->toBe('PLN');
         }
     }
+});
+
+test('all migrations can roll back and reapply on an empty isolated database', function () {
+    $this->artisan('migrate:rollback', ['--force' => true])->assertSuccessful();
+    expect(DB::table('migrations')->count())->toBe(0);
+    $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+    expect(DB::table('migrations')->count())->toBe(count(glob(database_path('migrations/*.php'))));
+});
+
+test('check replacements preserve history and enforce both old and new rules', function () {
+    $order = Order::factory()->paidAtReception()->create();
+    $membership = Membership::factory()->for($order)->create();
+    $actor = User::factory()->employee()->create();
+    $before = $membership->refresh()->getRawOriginal();
+    $indexes = Schema::getIndexListing('memberships');
+    $activation = require database_path('migrations/2026_11_23_020000_allow_non_expiring_entry_activation.php');
+    $activation->down();
+    $values = ['starts_on' => '2026-12-08', 'activated_at' => now(), 'activated_by_user_id' => $actor->id, 'entries_granted' => 4, 'entries_remaining' => 4];
+    expect(fn () => DB::table('memberships')->where('id', $membership->id)->update($values))->toThrow(QueryException::class);
+    $activation->up();
+    expect($membership->fresh()->getRawOriginal())->toBe($before)
+        ->and(Schema::getIndexListing('memberships'))->toBe($indexes);
+    DB::table('memberships')->where('id', $membership->id)->update($values);
+    expect(fn () => $activation->down())->toThrow(LogicException::class);
+    DB::table('memberships')->where('id', $membership->id)->update(['expires_on' => '2027-01-07']);
+
+    $payu = require database_path('migrations/2026_11_30_000000_add_payu_payment_support.php');
+    $orderBefore = $order->refresh()->getRawOriginal();
+    $payu->down();
+    expect(fn () => DB::table('orders')->where('id', $order->id)->update(['sales_channel' => 'online', 'payment_method' => 'payu', 'status' => 'pending']))->toThrow(QueryException::class);
+    $payu->up();
+    expect($order->fresh()->getRawOriginal())->toBe($orderBefore);
+    DB::table('orders')->where('id', $order->id)->update(['sales_channel' => 'online', 'payment_method' => 'payu', 'status' => 'pending']);
+    expect(fn () => DB::table('orders')->where('id', $order->id)->update(['payment_method' => 'cash']))->toThrow(QueryException::class);
 });

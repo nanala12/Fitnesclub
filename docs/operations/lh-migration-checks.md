@@ -1,14 +1,14 @@
-# Poprawka CHECK przy tworzeniu tabel — LH.pl
+# Zgodność migracji z MariaDB przy połączeniu mysql — LH.pl
 
 Zakres: PLN, ORD, PAY, BR-006 i NFR-008. Zmiana historycznych migracji naprawia tworzenie nowych tabel; nie aktualizuje tabel z migracji już oznaczonych jako wykonane. Bez zmian cen, snapshotów, relacji i reguł aktywacji.
 
-Sprawdzono lokalną MariaDB 10.11.14 przez połączenie Laravel `mysql`, na osobnej instancji z bazą `activefit_testing`. Nie jest to weryfikacja wersji serwera LH.pl. Test obejmuje migracje do `2026_11_23_010000`, ograniczenia kwot i walut, wartości domyślne oraz cofnięcie i ponowne zastosowanie migracji kategorii. SQLite: test przygotowany, wykonanie zablokowane brakiem sterownika PDO SQLite.
+Poprawki obejmują tworzenie CHECK dla kwot/walut oraz zastępowanie CHECK w migracjach aktywacji i PayU. Laravel rozpoznaje rzeczywistą MariaDB przez istniejące `MySqlConnection::isMaria()`: używa wtedy `DROP CONSTRAINT`, a na MySQL zachowuje `DROP CHECK`. Wyrażenia ograniczeń i reguły biznesowe pozostają takie same. Sprawdzono wszystkie 34 pliki migracji.
 
-Pełny przebieg migracji na tej MariaDB zatrzymuje się dalej na istniejącym `DROP CHECK` w `2026_11_23_020000_allow_non_expiring_entry_activation.php`. Podobna składnia występuje w `2026_11_30_000000_add_payu_payment_support.php`. Ta poprawka nie rozwiązuje tego odrębnego problemu. Nie uruchamiać teraz pełnego zestawu migracji na produkcji.
+Test wykonujemy na lokalnej MariaDB 10.11.14 przez połączenie Laravel `mysql`, na osobnej instancji z bazą `activefit_testing`. Nie jest to weryfikacja wersji serwera LH.pl. Test obejmuje pełny zestaw migracji, rollback i ponowne wykonanie, zakresy kwot, waluty, domyślne wartości, zachowanie historii i indeksów oraz stare i nowe ograniczenia aktywacji/PayU. SQLite: wykonanie zablokowane brakiem sterownika PDO SQLite. Nie używamy `migrate:fresh`. Wynik końcowy: 3 testy / 51 asercji zaliczone; Pint, PHPStan dla dwóch zmienionych migracji oraz `git diff --check` zaliczone.
 
 ## Procedura na hostingu
 
-Nie wykonano wdrożenia ani połączenia z bazą LH.pl. Użyj katalogu aplikacji zawierającego `artisan` oraz właściwego PHP CLI (zgodnego z composer.lock, co najmniej 8.4). Poniższe polecenia zakładają, że jest to `php`. Prześlij trzy poprawione pliki migracji przez dotychczasowy mechanizm wdrożenia. Nie zmieniaj .env, zależności ani serwera.
+Nie wykonano wdrożenia ani połączenia z bazą LH.pl. Użyj katalogu aplikacji zawierającego `artisan` oraz właściwego PHP CLI (zgodnego z composer.lock, co najmniej 8.4). Poniższe polecenia zakładają, że jest to `php`. Prześlij poprawione migracje z 2026_11_20_000000, 2026_11_20_020000, 2026_11_23_010000, 2026_11_23_020000 i 2026_11_30_000000 przez dotychczasowy mechanizm wdrożenia. Nie zmieniaj .env, zależności ani serwera.
 
 Przed operacją wykonaj kopię bazy w panelu hostingu i sprawdź możliwość jej odtworzenia. Nie zapisuj kopii w publicznym katalogu WWW. W uzgodnionym oknie serwisowym zatrzymaj również procesy zapisujące do bazy (kolejki i zadania cykliczne); samo `artisan down` nie zatrzymuje workerów.
 
@@ -57,6 +57,19 @@ foreach ($targets as $migration => $tables) {
         }
     }
 }
+$payuRan = Schema::hasTable('migrations')
+    && DB::table('migrations')->where('migration', '2026_11_30_000000_add_payu_payment_support')->exists();
+if (!$payuRan && Schema::hasTable('payments')) {
+    foreach (['payu_environment', 'payu_pos_id'] as $column) {
+        if (Schema::hasColumn('payments', $column)) {
+            echo 'STOP: pending PayU migration already has column '.$column.PHP_EOL;
+            $blocked = true;
+        }
+    }
+    if (Schema::hasIndex('payments', 'payments_payu_transaction_unique')) {
+        $blocked = true;
+    }
+}
 if ($blocked) {
     fwrite(STDERR, "STOP: pending migration has existing tables; inspect partial schema before retry.\n");
     exit(1);
@@ -66,17 +79,22 @@ PHP
 
 Jeśli migracja jest Pending, ale jej tabele istnieją: **przerwij**. MariaDB może utrwalić DDL mimo niepowodzenia migracji. Sprawdź prywatnie `SHOW CREATE TABLE`, liczby rekordów i dziennik migracji z administratorem bazy. Nie usuwaj tabel, nie dodawaj ręcznie wpisu do `migrations`, nie pomijaj tworzenia tabel przez `hasTable`. Odtworzenie częściowego schematu wymaga planu dopasowanego do rzeczywistego stanu i kopii bazy; nie ma tu bezpiecznej uniwersalnej komendy naprawczej.
 
-Jeśli pierwsza migracja jest Pending, żadna z jej ośmiu tabel nie istnieje i wszystkie wcześniejsze migracje mają status Ran, można zastosować **wyłącznie tę migrację**:
+Dla zgłoszonego błędu składni w `2026_11_23_020000` niepoprawne polecenie było pierwszym i pojedynczym ALTER TABLE. Sam błąd parsowania nie usuwa starych ograniczeń. Potwierdź jednak rzeczywisty stan: migracja ma być Pending, a w definicji tabeli powinny nadal istnieć `memberships_expires_on_check_0` oraz `memberships_activated_at_check_0`. W panelu bazy wykonaj wyłącznie odczyt:
+
+```sql
+SHOW CREATE TABLE memberships;
+SHOW CREATE TABLE orders;
+SHOW CREATE TABLE payments;
+```
+
+Jeśli ograniczeń brakuje lub wystąpiły późniejsze błędy po częściowym DDL, przerwij i dopasuj naprawę do schematu. Nie wykonuj rollbacku na hostingu i nie usuwaj istniejących tabel. Jeśli kontrola stanu nie wykazała częściowego DDL, po przesłaniu poprawionych plików uruchom w katalogu aplikacji:
 
 ```bash
-php artisan migrate --path=database/migrations/2026_11_20_000000_create_membership_sales_tables.php --pretend
-php artisan migrate --path=database/migrations/2026_11_20_000000_create_membership_sales_tables.php --force
+php artisan migrate --force
 php artisan migrate:status
 ```
 
-Nie wykonuj tych poleceń, gdy kontrola wykryła częściowe tabele. Gdy migracja ma już status Ran, jej edycja nie powoduje ponownego wykonania; nie cofaj jej na produkcji.
-
-Pozostałe migracje cennika należy wykonywać w normalnej kolejności wraz z ich zależnościami, dopiero po osobnym rozwiązaniu problemu `DROP CHECK` i udanym pełnym teście na zgodnej wersji MariaDB. Samo `--pretend` nie sprawdza poprawności SQL na serwerze. Nie zalecamy obecnie `php artisan migrate --force` dla całego zestawu.
+Laravel wznowi od migracji Pending; migracje Ran pozostawi bez ponownego wykonania. Nie dopisuj ręcznie wpisów w tabeli `migrations`. Zmiany nie wymagają zmiany połączenia `mysql`, silnika, konfiguracji serwera ani wersji zależności.
 
 Po zakończeniu bez błędów oraz potwierdzeniu kompletności schematu:
 ```bash

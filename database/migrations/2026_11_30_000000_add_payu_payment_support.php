@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -50,7 +51,9 @@ return new class extends Migration
         $from = $expand ? $legacy : $payu;
         $to = $expand ? $payu : $legacy;
         if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE orders DROP CHECK orders_sales_channel_check_0, ADD CONSTRAINT orders_sales_channel_check_0 CHECK ((sales_channel = 'online' AND $to) OR (sales_channel = 'reception' AND payment_method IN ('cash', 'card')))");
+            $connection = DB::connection();
+            $drop = $connection instanceof MySqlConnection && $connection->isMaria() ? 'DROP CONSTRAINT' : 'DROP CHECK';
+            DB::statement("ALTER TABLE orders $drop orders_sales_channel_check_0, ADD CONSTRAINT orders_sales_channel_check_0 CHECK ((sales_channel = 'online' AND $to) OR (sales_channel = 'reception' AND payment_method IN ('cash', 'card')))");
 
             return;
         }

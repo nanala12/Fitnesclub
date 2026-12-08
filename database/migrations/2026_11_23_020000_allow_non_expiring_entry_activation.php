@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -32,7 +33,9 @@ return new class extends Migration
     private function replaceChecks(string $oldExpiry, string $expiry, string $oldActivation, string $activation): void
     {
         if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE memberships DROP CHECK memberships_expires_on_check_0, DROP CHECK memberships_activated_at_check_0,
+            $connection = DB::connection();
+            $drop = $connection instanceof MySqlConnection && $connection->isMaria() ? 'DROP CONSTRAINT' : 'DROP CHECK';
+            DB::statement("ALTER TABLE memberships $drop memberships_expires_on_check_0, $drop memberships_activated_at_check_0,
                 ADD CONSTRAINT memberships_expires_on_check_0 CHECK ($expiry),
                 ADD CONSTRAINT memberships_activated_at_check_0 CHECK ($activation)");
 
