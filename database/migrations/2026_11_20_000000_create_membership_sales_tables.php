@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\ColumnDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -18,7 +19,7 @@ return new class extends Migration
             $table->text('description')->nullable();
             $this->checked($table, 'kind', 'VARCHAR(30)', ["kind IN ('time', 'entries')", "(kind = 'time' AND duration_months IS NOT NULL AND duration_months > 0 AND included_entries IS NULL) OR (kind = 'entries' AND included_entries IS NOT NULL AND included_entries > 0 AND (duration_months IS NULL OR duration_months > 0))"], false);
             $this->money($table, 'price_grosz');
-            $table->rawColumn('currency', "CHAR(3) CHECK (currency = 'PLN')")->default('PLN');
+            $this->checked($table, 'currency', 'CHAR(3)', ["currency = 'PLN'"], false)->default('PLN');
             $table->unsignedSmallInteger('duration_months')->nullable();
             $table->unsignedInteger('included_entries')->nullable();
             $table->json('terms')->nullable();
@@ -46,7 +47,7 @@ return new class extends Migration
             $table->string('recipient_email', 254);
             $table->json('plan_snapshot');
             $this->money($table, 'amount_grosz');
-            $table->rawColumn('currency', "CHAR(3) CHECK (currency = 'PLN')")->default('PLN');
+            $this->checked($table, 'currency', 'CHAR(3)', ["currency = 'PLN'"], false)->default('PLN');
             $this->checked($table, 'sales_channel', 'VARCHAR(20)', ["(sales_channel = 'online' AND payment_method = 'przelewy24') OR (sales_channel = 'reception' AND payment_method IN ('cash', 'card'))"], false);
             $table->string('payment_method', 20);
             $table->string('status', 30)->default('pending');
@@ -71,7 +72,7 @@ return new class extends Migration
             $table->string('method', 20);
             $table->string('status', 30)->default('initiated');
             $this->money($table, 'amount_grosz');
-            $table->rawColumn('currency', "CHAR(3) CHECK (currency = 'PLN')")->default('PLN');
+            $this->checked($table, 'currency', 'CHAR(3)', ["currency = 'PLN'"], false)->default('PLN');
             $table->string('provider_session_id', 190)->nullable();
             $table->string('provider_transaction_id', 190)->nullable();
             $this->checked($table, 'confirmed_at', 'DATETIME(6)', ["status <> 'confirmed' OR confirmed_at IS NOT NULL", "provider <> 'reception' OR status <> 'confirmed' OR confirmed_by_user_id IS NOT NULL"]);
@@ -159,7 +160,7 @@ return new class extends Migration
     }
 
     /** @param list<string> $expressions */
-    private function checked(Blueprint $table, string $column, string $type, array $expressions, bool $nullable = true): void
+    private function checked(Blueprint $table, string $column, string $type, array $expressions, bool $nullable = true): ColumnDefinition
     {
         $definition = $type;
         foreach ($expressions as $index => $expression) {
@@ -168,14 +169,14 @@ return new class extends Migration
             }
             $this->tableChecks[$table->getTable()][$table->getTable().'_'.$column.'_check_'.$index] = $expression;
         }
-        $table->rawColumn($column, $definition)->nullable($nullable);
+        return $table->rawColumn($column, $definition)->nullable($nullable);
     }
 
     private function money(Blueprint $table, string $column): void
     {
         $type = DB::getDriverName() === 'sqlite' ? 'INTEGER' : 'BIGINT UNSIGNED';
         $integer = DB::getDriverName() === 'sqlite' ? "typeof($column) = 'integer' AND " : '';
-        $table->rawColumn($column, "$type CHECK ($integer$column >= 0 AND $column <= 9223372036854775807)");
+        $this->checked($table, $column, $type, ["$integer$column >= 0 AND $column <= 9223372036854775807"], false);
     }
 
     public function down(): void

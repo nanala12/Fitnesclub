@@ -84,13 +84,18 @@ return new class extends Migration
             $table->string('name', 180);
             $type = DB::getDriverName() === 'sqlite' ? 'INTEGER' : 'BIGINT UNSIGNED';
             $integer = DB::getDriverName() === 'sqlite' ? "typeof(price_grosz) = 'integer' AND " : '';
-            $table->rawColumn('price_grosz', "$type CHECK ({$integer}price_grosz >= 0 AND price_grosz <= 9223372036854775807)");
+            $check = "{$integer}price_grosz >= 0 AND price_grosz <= 9223372036854775807";
+            $table->rawColumn('price_grosz', DB::getDriverName() === 'sqlite' ? "$type CHECK ($check)" : $type);
             $table->boolean('is_published')->default(false);
             $table->unsignedInteger('sort_order')->default(0);
             $table->unsignedBigInteger('revision')->default(0);
             $table->timestamps(6);
             $table->index([$direct ? 'category' : 'price_list_group_id', 'is_published', 'sort_order'], $direct ? 'price_services_category_order' : 'price_services_group_order');
         });
+
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `$name` ADD CONSTRAINT `{$name}_price_grosz_check_0` CHECK (price_grosz >= 0 AND price_grosz <= 9223372036854775807)");
+        }
     }
 
     private function legacyGroup(string $category): int
