@@ -8,6 +8,7 @@ use App\Models\MembershipPlan;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -48,18 +49,18 @@ function staffOperation(): array
     return ['confirmed' => true, 'request_id' => (string) Str::uuid()];
 }
 
-test('staff search normalizes phone and lists shared-phone holders separately without an unfiltered directory', function () {
+test('staff list opens immediately and phone search narrows shared-phone holders without merging them', function () {
     $first = Order::factory()->create(['holder_first_name' => 'Anna', 'holder_phone' => '+48600111222']);
     $second = Order::factory()->create(['holder_first_name' => 'Jan', 'holder_phone' => '+48600111222']);
     Order::factory()->create(['holder_phone' => '+48600999888']);
-    $this->actingAs($this->staff)->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page->has('results.data', 0));
+    $this->actingAs($this->staff)->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page->has('results.data', 3)->where('phone', null)->has('accounts', 0));
     $this->post(route('staff.memberships.search'), ['phone' => '600 111 222'])->assertRedirect(route('staff.memberships.index'));
     $this->get(route('staff.memberships.index'))->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertInertia(fn (Assert $page) => $page->where('phone', '+48600111222')->where('results.total', 2)
             ->where('results.data.0.reference', $second->public_reference)->where('results.data.0.holderName', 'Jan Testowy')
             ->where('results.data.1.reference', $first->public_reference)->missing('results.data.0.holder_email')->missing('results.data.0.purchaser_email'));
     $this->post(route('staff.memberships.search'), ['phone' => ''])->assertRedirect();
-    $this->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page->has('results.data', 0));
+    $this->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page->has('results.data', 3)->where('phone', null));
     Http::assertNothingSent();
 });
 
@@ -185,4 +186,38 @@ test('expired membership history retains employee identity and cannot record a n
     $this->actingAs($this->staff)->get(route('staff.memberships.show', $order->public_reference))->assertInertia(fn (Assert $page) => $page
         ->where('order.state', 'expired')->where('canActivate', false)->where('canRedeem', false)->where('entries.total', 1)->where('entries.data.0.actor', $this->staff->name));
     $this->post(route('staff.memberships.redeem', $member->id), staffOperation())->assertSessionHasErrors('membership');
+});
+
+test('staff and administrator can choose activation date without granting entry before its start', function (string $role) {
+    $this->travelTo(CarbonImmutable::parse('2027-01-30T23:30:00Z'));
+    $actor = $role === 'admin' ? User::factory()->admin()->create() : $this->staff;
+    $this->actingAs($actor)->post(route('staff.memberships.store'), staffSaleInput())->assertRedirect();
+    $order = Order::sole();
+    $this->post(route('staff.memberships.confirmPayment', $order->public_reference), staffOperation())->assertRedirect();
+    $member = Membership::sole();
+    $this->get(route('staff.memberships.show', $order->public_reference))->assertInertia(fn (Assert $page) => $page->where('activationDate', '2027-01-31'));
+    $this->post(route('staff.memberships.activate', $member->id), [...staffOperation(), 'activation_date' => ''])->assertSessionHasErrors('activation_date');
+    $this->post(route('staff.memberships.activate', $member->id), [...staffOperation(), 'activation_date' => '2027-02-30'])->assertSessionHasErrors('activation_date');
+    expect($member->fresh()->activated_at)->toBeNull();
+    $this->post(route('staff.memberships.activate', $member->id), [...staffOperation(), 'activation_date' => '2027-03-01'])->assertSessionHasNoErrors()->assertRedirect();
+    expect($member->fresh()->starts_on->toDateString())->toBe('2027-03-01')
+        ->and($member->fresh()->activated_at->toISOString())->toBe('2027-01-30T23:30:00.000000Z')
+        ->and($member->fresh()->entries_remaining)->toBe(2);
+    $this->get(route('staff.memberships.show', $order->public_reference))->assertInertia(fn (Assert $page) => $page
+        ->where('canActivate', false)->where('canRedeem', false)->where('order.state', 'scheduled'));
+    $this->post(route('staff.memberships.redeem', $member->id), [...staffOperation(), 'activation_date' => '2027-01-01'])->assertSessionHasErrors('activation_date');
+    $this->post(route('staff.memberships.activate', $member->id), [...staffOperation(), 'activation_date' => '2027-04-01'])->assertRedirect();
+    expect($member->fresh()->starts_on->toDateString())->toBe('2027-03-01');
+})->with(['employee', 'admin']);
+
+test('immediate staff list is paginated newest first and clearing a phone filter resets to the first full page', function () {
+    $orders = Order::factory()->count(17)->create();
+    $this->actingAs($this->staff)->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('results.total', 17)->has('results.data', 15)->where('results.data.0.reference', $orders->last()->public_reference)
+        ->missing('results.data.0.holder_email')->missing('results.data.0.holder_phone')->missing('results.data.0.purchaser_email')->has('accounts', 0));
+    $this->get(route('staff.memberships.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('results.data', 2));
+    $this->post(route('staff.memberships.search'), ['phone' => '600111222'])->assertRedirect(route('staff.memberships.index'));
+    $this->get(route('staff.memberships.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('results.data', 2)->where('phone', '+48600111222'));
+    $this->post(route('staff.memberships.search'), ['phone' => ''])->assertRedirect(route('staff.memberships.index'));
+    $this->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page->has('results.data', 15)->where('phone', null));
 });

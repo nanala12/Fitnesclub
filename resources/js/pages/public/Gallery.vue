@@ -25,6 +25,21 @@ const props = defineProps<{
     }>;
     selectedCategory: number | null;
 }>();
+const categoriesExpanded = ref(false);
+const visibleCategories = computed(() => {
+    if (categoriesExpanded.value) return props.categories;
+    const preview = props.categories.slice(0, 4);
+    const activeCategory = props.categories.find(
+        (category) => category.id === props.selectedCategory,
+    );
+    if (
+        activeCategory &&
+        !preview.some((category) => category.id === activeCategory.id)
+    ) {
+        return [...preview.slice(0, 3), activeCategory];
+    }
+    return preview;
+});
 const open = ref(false);
 const selected = ref(0);
 const active = computed(() => props.images.data[selected.value]);
@@ -44,23 +59,41 @@ function move(offset: number) {
         title="Galeria"
         description="Poznaj przestrzeń klubu i zdjęcia opublikowane przez nasz zespół."
     />
-    <nav aria-label="Kategorie galerii" class="mb-8 flex flex-wrap gap-2">
-        <Link
-            :href="gallery()"
-            :aria-current="selectedCategory === null ? 'page' : undefined"
-            class="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-semibold aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-            >Wszystkie zdjęcia</Link
-        ><Link
-            v-for="category in categories"
-            :key="category.id"
-            :href="gallery({ query: { kategoria: category.id } })"
-            :aria-current="
-                selectedCategory === category.id ? 'page' : undefined
-            "
-            class="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-semibold aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-            >{{ category.name }}</Link
+    <div class="mb-8 space-y-3">
+        <nav
+            id="gallery-categories"
+            aria-label="Kategorie galerii"
+            class="flex flex-wrap gap-2"
         >
-    </nav>
+            <Link
+                :href="gallery()"
+                :aria-current="selectedCategory === null ? 'page' : undefined"
+                class="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-semibold aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                >Wszystkie zdjęcia</Link
+            ><Link
+                v-for="category in visibleCategories"
+                :key="category.id"
+                :href="gallery({ query: { kategoria: category.id } })"
+                :aria-current="
+                    selectedCategory === category.id ? 'page' : undefined
+                "
+                class="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-semibold aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                >{{ category.name }}</Link
+            >
+        </nav>
+        <ActionButton
+            v-if="categories.length > 4"
+            variant="outline"
+            :aria-expanded="categoriesExpanded"
+            aria-controls="gallery-categories"
+            @click="categoriesExpanded = !categoriesExpanded"
+            >{{
+                categoriesExpanded
+                    ? 'Pokaż mniej kategorii'
+                    : `Pokaż wszystkie kategorie (${categories.length})`
+            }}</ActionButton
+        >
+    </div>
     <p v-if="selectedCategory" class="mb-6 text-muted-foreground">
         {{
             categories.find((category) => category.id === selectedCategory)
@@ -69,7 +102,8 @@ function move(offset: number) {
     </p>
     <div
         v-if="images.data.length"
-        class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6"
+        aria-label="Zdjęcia galerii"
     >
         <button
             v-for="(item, index) in images.data"

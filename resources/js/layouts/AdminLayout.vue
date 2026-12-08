@@ -28,6 +28,7 @@ import MembershipPlanController from '@/actions/App/Http/Controllers/Admin/Membe
 import PriceListController from '@/actions/App/Http/Controllers/Admin/PriceListController';
 import PanelLayout from '@/layouts/PanelLayout.vue';
 import { dashboard as adminDashboard } from '@/routes/admin';
+import { index as customers } from '@/routes/admin/customers';
 import { index as employees } from '@/routes/admin/employees';
 import { index as sales } from '@/routes/admin/sales';
 import { index as audit } from '@/routes/admin/audit';
@@ -47,6 +48,7 @@ withDefaults(defineProps<PanelLayoutProps>(), {
             icon: ShoppingBag,
             defaultOpen: true,
             items: [
+                { title: 'Klienci klubu', href: customers(), icon: Users },
                 {
                     title: 'Historia sprzedaży',
                     href: sales(),

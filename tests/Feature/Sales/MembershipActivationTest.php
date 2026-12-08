@@ -3,6 +3,7 @@
 use App\Actions\Audit\RecordAudit;
 use App\Actions\Memberships\ActivateMembership;
 use App\Actions\Memberships\IssuePaidMembership;
+use App\Actions\Memberships\RedeemMembershipEntry;
 use App\Models\AuditLog;
 use App\Models\DocumentDelivery;
 use App\Models\Membership;
@@ -10,11 +11,13 @@ use App\Models\MembershipPlan;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Documents\MembershipPdfData;
 use App\Support\AuditPayload;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -166,3 +169,49 @@ test('admin audit reader displays activation dates without holder contact', func
 test('audit date allowlist rejects invalid dates and contact payloads', function () {
     expect(app(AuditPayload::class)->values(['starts_on' => '2027-02-29', 'expires_on' => 'private@example.test', 'activated_at' => 'secret']))->toBe([]);
 });
+
+test('chosen activation date controls validity while activation time and audit record the real operation', function (string $start, string $expiry) {
+    $membership = activationFixture();
+    $result = app(ActivateMembership::class)->handle($this->employee, $membership->id, $start);
+    expect($result->starts_on->toDateString())->toBe($start)
+        ->and($result->expires_on->toDateString())->toBe($expiry)
+        ->and($result->activated_at->format('Y-m-d H:i:s.u'))->toBe('2027-01-30 23:30:00.123456')
+        ->and($result->activated_by_user_id)->toBe($this->employee->id);
+    $audit = AuditLog::where('action', 'membership.activated')->sole();
+    expect($audit->new_values)->toBe(['starts_on' => $start, 'expires_on' => $expiry]);
+    app(ActivateMembership::class)->handle($this->employee, $membership->id, '2028-12-01');
+    expect($membership->fresh()->starts_on->toDateString())->toBe($start)
+        ->and(AuditLog::where('action', 'membership.activated')->count())->toBe(1);
+})->with([
+    ['2026-12-31', '2027-01-30'], ['2027-03-28', '2027-04-27'],
+    ['2028-01-31', '2028-02-29'], ['2027-10-31', '2027-11-30'],
+]);
+
+test('future dated entry pass cannot be used early and retains its purchased expiry and balance', function () {
+    $plan = MembershipPlan::factory()->entries(8)->create(['duration_months' => 2]);
+    $order = Order::factory()->paidAtReception()->create(['membership_plan_id' => $plan->id]);
+    Payment::factory()->create(['order_id' => $order->id, 'provider' => 'reception', 'method' => 'cash', 'status' => 'confirmed', 'confirmed_at' => now(), 'confirmed_by_user_id' => $order->created_by_user_id]);
+    $membership = app(IssuePaidMembership::class)->handle($order->id, null);
+    app(ActivateMembership::class)->handle($this->employee, $membership->id, '2027-03-31');
+    expect($membership->fresh()->expires_on->toDateString())->toBe('2027-05-30')
+        ->and($membership->fresh()->entries_remaining)->toBe(8);
+    expect(fn () => app(RedeemMembershipEntry::class)->handle($this->employee, $membership->id, (string) Str::uuid()))->toThrow(ValidationException::class);
+    expect($membership->fresh()->entries_remaining)->toBe(8)->and($membership->entries()->count())->toBe(0);
+    $document = MembershipPdfData::fromMembership($membership->fresh(), $order->fresh(), 'ActiveFit');
+    expect($document->startsOn)->toBe('31.03.2027')->and($document->expiresOn)->toBe('30.05.2027');
+    $this->travelTo(CarbonImmutable::parse('2027-03-30T22:00:00Z'));
+    app(RedeemMembershipEntry::class)->handle($this->employee, $membership->id, (string) Str::uuid());
+    expect($membership->fresh()->entries_remaining)->toBe(7);
+});
+
+test('custom activation date is validated by the action and errors leave no partial activation', function (string $date) {
+    $membership = activationFixture();
+    try {
+        app(ActivateMembership::class)->handle($this->employee, $membership->id, $date);
+        $this->fail('Expected invalid custom activation date.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('activation_date');
+    }
+    expect($membership->fresh()->starts_on)->toBeNull()->and($membership->fresh()->activated_at)->toBeNull()
+        ->and(AuditLog::where('action', 'membership.activated')->count())->toBe(0);
+})->with(['', '2027-02-29', '2028-02-30', '31.01.2027', '0000-01-01', '10000-01-01', '9999-12-31']);

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Cms\HomepageContentController;
 use App\Http\Controllers\Admin\Cms\MediaController as CmsMediaController;
 use App\Http\Controllers\Admin\Cms\NewsPostController;
 use App\Http\Controllers\Admin\Cms\RegulationController;
+use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DocumentDeliveryController;
 use App\Http\Controllers\Admin\EmployeeController;
@@ -55,6 +56,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [SalesController::class, 'index'])->middleware('throttle:60,1,admin-sales:')->name('index');
         Route::post('/szukaj', [SalesController::class, 'search'])->middleware('throttle:30,1,admin-sales-search:')->name('search');
         Route::get('/{reference}', [SalesController::class, 'show'])->whereUlid('reference')->middleware('throttle:60,1,admin-sales:')->name('show');
+    });
+    Route::prefix('admin/klienci')->name('admin.customers.')->middleware('can:access-admin-panel')->group(function (): void {
+        Route::get('/', [CustomerController::class, 'index'])->middleware('throttle:60,1,admin-customers:')->name('index');
+        Route::post('/szukaj', [CustomerController::class, 'search'])->middleware('throttle:30,1,admin-customers-search:')->name('search');
+        Route::get('/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->middleware('throttle:60,1,admin-customers:')->name('show');
     });
     Route::get('moje-karnety', [CustomerMembershipController::class, 'index'])->middleware('throttle:60,1,own-memberships:')->name('memberships.index');
     Route::get('moje-karnety/{membership}', [CustomerMembershipController::class, 'show'])->whereNumber('membership')->middleware('throttle:60,1,own-memberships:')->name('memberships.show');

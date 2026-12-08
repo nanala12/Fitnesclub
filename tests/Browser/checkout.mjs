@@ -123,6 +123,99 @@ try {
     })()`);
     const state = async () =>
         (await fetch(`${base}/__checkout_test/state`)).json();
+    await navigate('/galeria');
+    await until(`!!document.getElementById('gallery-categories')`);
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('#gallery-categories a').length`,
+        ),
+        5,
+        'Gallery starts with four categories plus all photos',
+    );
+    await evaluate(
+        `document.querySelector('button[aria-controls="gallery-categories"]').click()`,
+    );
+    await until(
+        `document.querySelectorAll('#gallery-categories a').length === 7`,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelector('button[aria-controls="gallery-categories"]').getAttribute('aria-expanded')`,
+        ),
+        'true',
+    );
+    await evaluate(
+        `document.querySelector('button[aria-controls="gallery-categories"]').click()`,
+    );
+    await until(
+        `document.querySelectorAll('#gallery-categories a').length === 5`,
+    );
+    for (const [width, columns] of [
+        [1440, 6],
+        [768, 4],
+        [390, 2],
+        [320, 2],
+    ]) {
+        await call('Emulation.setDeviceMetricsOverride', {
+            width,
+            height: 900,
+            deviceScaleFactor: 1,
+            mobile: width < 768,
+        });
+        assert.equal(
+            await evaluate(`(() => {
+            const photos = Array.from(document.querySelectorAll('[aria-label="Zdjęcia galerii"] > button'));
+            const top = photos[0].getBoundingClientRect().top;
+            return photos.filter(photo => Math.abs(photo.getBoundingClientRect().top - top) < 1).length === ${columns}
+                && document.documentElement.scrollWidth <= innerWidth;
+        })()`),
+            true,
+            `Gallery fits ${columns} thumbnails per row at ${width}px`,
+        );
+    }
+    await evaluate(
+        `document.querySelector('[aria-label="Zdjęcia galerii"] > button').click()`,
+    );
+    await until(`!!document.querySelector('[role="dialog"] img')`);
+    const firstGalleryAlt = await evaluate(
+        `document.querySelector('[role="dialog"] img').alt`,
+    );
+    await evaluate(
+        `Array.from(document.querySelectorAll('[role="dialog"] button')).find(button => button.textContent.includes('Następne zdjęcie')).click()`,
+    );
+    await until(
+        `document.querySelector('[role="dialog"] img').alt !== ${JSON.stringify(firstGalleryAlt)}`,
+    );
+    await call('Input.dispatchKeyEvent', {
+        type: 'keyDown',
+        key: 'Escape',
+        code: 'Escape',
+    });
+    await call('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: 'Escape',
+        code: 'Escape',
+    });
+    await until(`!document.querySelector('[role="dialog"]')`);
+    await evaluate(
+        `document.querySelector('button[aria-controls="gallery-categories"]').click()`,
+    );
+    await until(
+        `document.querySelectorAll('#gallery-categories a').length === 7`,
+    );
+    await evaluate(
+        `Array.from(document.querySelectorAll('#gallery-categories a')).find(link => link.textContent.trim() === 'Album testowy 6').click()`,
+    );
+    await until(
+        `!!document.querySelector('#gallery-categories a[aria-current="page"]') && document.querySelector('#gallery-categories a[aria-current="page"]').textContent.trim() === 'Album testowy 6'`,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelectorAll('#gallery-categories a').length === 5 && document.querySelectorAll('[aria-label="Zdjęcia galerii"] > button').length === 4`,
+        ),
+        true,
+        'Later selected album remains in the collapsed category list',
+    );
     await call('Emulation.setDeviceMetricsOverride', {
         width: 1440,
         height: 1000,
@@ -163,12 +256,11 @@ try {
                 return image.bottom <= copy.top + 1 && Math.abs(bounds.top - items[0].getBoundingClientRect().top) < 1
                     && (index === 0 || items[index - 1].getBoundingClientRect().right <= bounds.left);
             });
-            const allFit = innerWidth < 1280 || (items[0].getBoundingClientRect().left >= container.left && items.at(-1).getBoundingClientRect().right <= container.right + 1);
             strip.scrollLeft = strip.scrollWidth;
             const last = items.at(-1).getBoundingClientRect();
             const reachable = last.right <= container.right + 1;
             strip.scrollLeft = 0;
-            return fullWidth && cards && reachable && allFit;
+            return fullWidth && cards && reachable;
         })()`),
             true,
             'News cards must form a full-viewport horizontal strip with reachable later posts',
@@ -311,7 +403,7 @@ try {
         await evaluate(
             `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
         ),
-        18,
+        19,
     );
     assert.equal(
         await evaluate(
@@ -445,40 +537,6 @@ try {
     })()`),
         true,
         'Public filters must omit empty categories and categories with only hidden assignments',
-    );
-    assert.equal(
-        await evaluate(
-            `document.querySelectorAll('[data-category]').length === 4 && document.querySelectorAll('[data-filter]').length === 5`,
-        ),
-        true,
-        'Pricing starts with four categories and the All filter',
-    );
-    await evaluate(
-        `document.querySelector('button[aria-controls="price-category-filters price-categories"]').click()`,
-    );
-    await until(`document.querySelectorAll('[data-category]').length === 6`);
-    assert.equal(
-        await evaluate(
-            `document.querySelectorAll('[data-filter]').length === 7 && document.querySelector('button[aria-expanded="true"][aria-controls="price-category-filters price-categories"]') !== null`,
-        ),
-        true,
-    );
-    await evaluate(
-        `document.querySelector('[data-filter="browser-5"]').click()`,
-    );
-    await until(
-        `document.querySelectorAll('[data-category]').length === 1 && document.querySelector('[data-category="browser-5"]') !== null`,
-    );
-    await evaluate(
-        `document.querySelector('button[aria-controls="price-category-filters price-categories"]').click()`,
-    );
-    await until(`document.querySelectorAll('[data-category]').length === 4`);
-    assert.equal(
-        await evaluate(
-            `document.querySelector('[data-filter="all"]').getAttribute('aria-pressed') === 'true' && document.querySelector('button[aria-controls="price-category-filters price-categories"]').getAttribute('aria-expanded') === 'false'`,
-        ),
-        true,
-        'Collapsing a later selection returns to the first four categories',
     );
     assert.equal(
         await evaluate(
@@ -723,12 +781,41 @@ try {
     );
     assert.equal(
         await evaluate(`document.querySelectorAll('article').length`),
-        3,
-        'Guest passes must not enter customer panel',
+        2,
+        'Current membership tab must exclude expired and guest passes',
     );
     assert.equal(
         await evaluate('document.documentElement.scrollWidth <= innerWidth'),
         true,
+    );
+    const membershipTabs = 'nav[aria-label="Status karnetów"]';
+    assert.equal(
+        await evaluate(
+            `document.querySelector('${membershipTabs} a[aria-current="page"]').textContent.includes('Obecne')`,
+        ),
+        true,
+    );
+    await evaluate(
+        `document.querySelector('${membershipTabs} a[href*="status=archived"]').click()`,
+    );
+    await until(
+        `location.search.includes('status=archived') && document.querySelectorAll('article').length === 1`,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelector('article').textContent.includes('okres karnetu zakończony') && !document.querySelector('article').textContent.includes('ustalony termin')`,
+        ),
+        true,
+    );
+    assert.equal(
+        await evaluate('document.documentElement.scrollWidth <= innerWidth'),
+        true,
+    );
+    await evaluate(
+        `document.querySelector('${membershipTabs} a:not([href*="status=archived"])').click()`,
+    );
+    await until(
+        `!location.search.includes('status=archived') && document.querySelectorAll('article').length === 2`,
     );
     const ownShot = await call('Page.captureScreenshot', {
         captureBeyondViewport: true,
@@ -806,7 +893,7 @@ try {
         `fetch('/__checkout_test/confirm-latest', { method: 'POST' })`,
     );
     await navigate('/moje-karnety');
-    await until(`document.querySelectorAll('article').length === 4`);
+    await until(`document.querySelectorAll('article').length === 3`);
     await evaluate(
         `[...document.querySelectorAll('article')].find((row) => row.textContent.includes('czeka na aktywację')).querySelector('a').click()`,
     );
@@ -864,14 +951,47 @@ try {
     await until(`document.body.textContent.includes('Aktywuj karnet')`);
     assert.equal((await state()).latestMembership.startsOn, null);
     assert.equal((await state()).latestMembership.balance, 8);
+    const receiptPdf = async () =>
+        evaluate(`(async () => {
+        const link = Array.from(document.querySelectorAll('a')).find(link => link.textContent.includes('Pobierz PDF karnetu'));
+        const response = await fetch(link.href);
+        if (!response.ok) throw new Error('Receipt PDF unavailable');
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        return btoa(String.fromCharCode(...bytes));
+    })()`);
+    const pendingReceiptPdf = await receiptPdf();
     await pageButton('Aktywuj karnet');
     await until(`!!document.querySelector('[role="dialog"]')`);
     await dialogButton('Anuluj');
     assert.equal((await state()).latestMembership.startsOn, null);
     await pageButton('Aktywuj karnet');
-    await until(`!!document.querySelector('[role="dialog"]')`);
-    await dialogButton('Potwierdź');
+    await until(`!!document.querySelector('[role="dialog"] #activation-date')`);
+    const customActivationDate = await evaluate(`(() => {
+        const field = document.getElementById('activation-date');
+        const date = new Date(field.value + 'T12:00:00Z');
+        date.setUTCDate(date.getUTCDate() - 1);
+        field.value = date.toISOString().slice(0, 10);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        return field.value;
+    })()`);
+    await dialogButton('Potwierdź aktywację');
     await until(`document.body.textContent.includes('Odlicz jedno wejście')`);
+    assert.equal(
+        (await state()).latestMembership.startsOn.slice(0, 10),
+        customActivationDate,
+        'Activation uses the staff-selected date',
+    );
+    const activatedReceiptPdf = await receiptPdf();
+    assert.notEqual(
+        activatedReceiptPdf,
+        pendingReceiptPdf,
+        'PDF download must update after activation instead of reusing the pending artifact',
+    );
+    await writeFile(
+        '/tmp/activefit-activated-pass.pdf',
+        Buffer.from(activatedReceiptPdf, 'base64'),
+    );
+
     assert.equal(
         (await state()).latestMembership.balance,
         8,
@@ -891,12 +1011,16 @@ try {
     assert.equal((await state()).latestMembership.balance, 7);
     assert.equal((await state()).entries, beforeEntry + 1);
     await navigate('/recepcja/karnety');
-    await until(`!!document.getElementById('holder-search')`);
+    await until(
+        `!!document.getElementById('holder-search') && document.querySelectorAll('article').length > 0 && document.body.textContent.includes('Wszystkich zakupów')`,
+    );
     await evaluate(
         `(() => { const field = document.getElementById('holder-search'); field.value = '600 111 222'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
     );
     await evaluate(`document.querySelector('button[type="submit"]').click()`);
-    await until(`document.querySelectorAll('article').length >= 2`);
+    await until(
+        `document.querySelectorAll('article').length >= 2 && document.body.textContent.includes('Znalezionych zakupów')`,
+    );
     assert.equal(
         await evaluate(
             `document.body.textContent.includes('Maria Testowy') && document.body.textContent.includes('Jan Testowy')`,
@@ -908,6 +1032,10 @@ try {
         await evaluate(`location.search.includes('600')`),
         false,
         'Search phone must not enter URL',
+    );
+    await pageButton('Pokaż wszystkie');
+    await until(
+        `document.body.textContent.includes('Wszystkich zakupów') && document.getElementById('holder-search').value === '' && document.querySelectorAll('article').length > 0`,
     );
     await call('Emulation.setDeviceMetricsOverride', {
         width: 390,
@@ -1029,6 +1157,80 @@ try {
         '/tmp/activefit-admin-sales-mobile.png',
         Buffer.from(salesShot.data, 'base64'),
     );
+    await navigate('/admin/klienci');
+    await until(`!!document.getElementById('customer-query')`);
+    await evaluate(
+        `(() => { const field = document.getElementById('customer-query'); field.value = 'customer@example.test'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+    );
+    await evaluate(
+        `document.querySelector('main form button[type="submit"]').click()`,
+    );
+    await until(
+        `document.querySelectorAll('main article').length === 1 && document.querySelector('main article').textContent.includes('Alicja Testowa')`,
+    );
+    assert.equal(
+        await evaluate(
+            `location.href.includes('customer%40') || location.href.includes('customer@example.test')`,
+        ),
+        false,
+    );
+    await evaluate(
+        `Array.from(document.querySelectorAll('main article a')).find(link => link.textContent.includes('Szczegóły i karnety')).click()`,
+    );
+    await until(
+        `document.querySelector('main h1')?.textContent.includes('Alicja Testowa') && document.querySelectorAll('main article').length > 0`,
+    );
+    assert.equal(
+        await evaluate(
+            `!!document.querySelector('aside a[href$="/admin/klienci"]')`,
+        ),
+        true,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelector('main').textContent.includes('Karnety i historia zamówień')`,
+        ),
+        true,
+    );
+    await navigate('/admin/klienci');
+    await until(`!!document.getElementById('customer-query')`);
+    await pageButton('Wyczyść wyszukiwanie');
+    await until(
+        `!document.querySelector('main').textContent.includes('Wyczyść wyszukiwanie')`,
+    );
+    await evaluate(
+        `document.querySelector('nav[aria-label="Lista klientów"] a[href*="tab=guests"]').click()`,
+    );
+    await until(
+        `location.search.includes('tab=guests') && document.querySelectorAll('main article').length > 0`,
+    );
+    assert.equal(
+        await evaluate(
+            `document.querySelector('main').textContent.includes('Każdy zakup pokazujemy osobno') && document.querySelector('main article').textContent.includes('Bez konta')`,
+        ),
+        true,
+    );
+    for (const width of [390, 320]) {
+        await call('Emulation.setDeviceMetricsOverride', {
+            width,
+            height: 900,
+            deviceScaleFactor: 1,
+            mobile: true,
+        });
+        assert.equal(
+            await evaluate(
+                'document.documentElement.scrollWidth <= innerWidth',
+            ),
+            true,
+            'Customer directory must fit narrow screens',
+        );
+    }
+    await call('Emulation.setDeviceMetricsOverride', {
+        width: 1440,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+    });
     await navigate('/admin');
     await until(`!!document.querySelector('[data-metric="active"]')`);
     assert.equal(
@@ -1238,7 +1440,7 @@ try {
         await evaluate(
             `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
         ),
-        18,
+        19,
     );
     assert.equal(
         await evaluate(
@@ -1252,7 +1454,7 @@ try {
     for (const item of administratorMenu) {
         await navigate(item.path);
         await until(
-            `location.pathname === ${JSON.stringify(item.path)} && document.querySelectorAll('nav[aria-label="Menu panelu"] a').length === 18`,
+            `location.pathname === ${JSON.stringify(item.path)} && document.querySelectorAll('nav[aria-label="Menu panelu"] a').length === 19`,
         );
         assert.deepEqual(
             await evaluate(
@@ -1276,7 +1478,7 @@ try {
             await evaluate(
                 `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
             ),
-            18,
+            19,
         );
     }
     await call('Emulation.setDeviceMetricsOverride', {
@@ -1295,7 +1497,7 @@ try {
         await evaluate(
             `document.querySelectorAll('[role="dialog"] nav a').length`,
         ),
-        18,
+        19,
     );
     await call('Input.dispatchKeyEvent', {
         type: 'keyDown',

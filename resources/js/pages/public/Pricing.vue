@@ -16,39 +16,21 @@ const props = defineProps<{
 }>();
 const page = usePage<{ club: ClubInfo | null }>();
 const selected = ref('all');
-const categoriesExpanded = ref(false);
 const visibleCategories = computed(() =>
-    (selected.value === 'all' && !categoriesExpanded.value
-        ? props.priceCategories.slice(0, 4)
-        : props.priceCategories
-    ).filter(
+    props.priceCategories.filter(
         (category) =>
             selected.value === 'all' || category.category === selected.value,
     ),
 );
-const availableCategories = computed(() =>
-    props.categories.filter((option) =>
+const filters = computed(() => [
+    { value: 'all', label: 'Wszystkie' },
+    ...props.categories.filter((option) =>
         props.priceCategories.some(
             (category) =>
                 category.category === option.value && category.items.length > 0,
         ),
     ),
-);
-const filters = computed(() => [
-    { value: 'all', label: 'Wszystkie' },
-    ...(categoriesExpanded.value
-        ? availableCategories.value
-        : availableCategories.value.slice(0, 4)),
 ]);
-function toggleCategories(): void {
-    categoriesExpanded.value = !categoriesExpanded.value;
-    if (
-        !categoriesExpanded.value &&
-        !filters.value.some((filter) => filter.value === selected.value)
-    ) {
-        selected.value = 'all';
-    }
-}
 </script>
 <template>
     <PublicSeo
@@ -79,7 +61,6 @@ function toggleCategories(): void {
                 Wybierz kategorię, aby znaleźć interesującą Cię usługę.
             </p>
             <div
-                id="price-category-filters"
                 class="pricing-filters"
                 role="group"
                 aria-label="Kategorie cennika"
@@ -97,21 +78,6 @@ function toggleCategories(): void {
                     {{ filter.label }}
                 </button>
             </div>
-            <Button
-                v-if="availableCategories.length > 4"
-                type="button"
-                variant="outline"
-                class="mb-6"
-                :aria-expanded="categoriesExpanded"
-                aria-controls="price-category-filters price-categories"
-                @click="toggleCategories"
-            >
-                {{
-                    categoriesExpanded
-                        ? 'Pokaż mniej kategorii'
-                        : `Pokaż wszystkie kategorie (${availableCategories.length})`
-                }}
-            </Button>
             <p class="sr-only" role="status" aria-live="polite">
                 Widocznych kategorii: {{ visibleCategories.length }}
             </p>

@@ -19,7 +19,15 @@ defineProps<{
 </script>
 <template>
     <Head title="Szczegóły karnetu" />
-    <Link :href="index()" class="text-sm underline">← Moje karnety</Link>
+    <Link
+        :href="
+            ['expired', 'exhausted'].includes(membership.state)
+                ? index({ query: { status: 'archived' } })
+                : index()
+        "
+        class="text-sm underline"
+        >← Moje karnety</Link
+    >
     <section
         class="mt-6 max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-7"
     >
@@ -46,7 +54,7 @@ defineProps<{
             v-if="membership.state === 'scheduled'"
             class="mt-4 text-muted-foreground"
         >
-            Przedłużenie rozpocznie się w ustalonym terminie, bez ponownej
+            Karnet rozpocznie ważność w ustalonym terminie, bez ponownej
             aktywacji w recepcji.
         </p>
         <dl class="my-6 grid gap-4 text-sm sm:grid-cols-2">

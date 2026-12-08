@@ -371,3 +371,30 @@ Strona główna pokazuje najwyżej 6 opublikowanych kafelków według kolejnośc
 **Potwierdzone przez właścicielkę:** nowe zakupy pakietu 4 wejść mają ważność 1 miesiąc, a 8 wejść — 2 miesiące. Pozostałe liczby wejść zachowują dotychczasowe zasady ważności. Okres zaczyna się przy pierwszej wizycie według ACT-01, z dotychczasowym wyliczaniem dat końcowych włącznie i strefą Europe/Warsaw. Po upływie okresu niewykorzystane wejścia nie uprawniają do wizyty.
 
 Kolejny zakup karnetu wejściowego tworzy osobny karnet oczekujący na aktywację przy swojej pierwszej wizycie. Nie dodajemy wejść ani nie przenosimy salda z poprzedniego karnetu. Nowych zakupów wejściowych nie wolno wiązać jako przedłużeń. Zasada zastępuje wcześniejszą zgodę na sumowanie wejść i przejście 4 → 8 w jednym łańcuchu, a także ustalenie o bezterminowych nowych pakietach 4/8 z importu. Czasowe karnety bez limitu wejść nadal mogą być przedłużane według poprzednich reguł. Snapshotów, dat i sald już kupionych karnetów nie przeliczamy; wcześniej zlecone i powiązane zakupy rozliczamy według ich zapisanych warunków.
+
+
+## Potwierdzona ręczna data rozpoczęcia przy aktywacji — 2026-12-07
+
+Administrator i pracownik mogą przy pierwszym zapisie aktywacji podać własny dzień rozpoczęcia ważności, także wcześniejszy lub przyszły. Domyślna data to dzisiejszy dzień w Europe/Warsaw. Ten wybór zastępuje wcześniejszy wymóg wyliczenia starts_on zawsze z bieżącego dnia wizyty (ACT-01); pozostałe zabezpieczenia pozostają: zweryfikowana opłata, zakupiony snapshot, atomowy audyt, brak odliczania wejścia oraz niezmienność po pierwszym zapisie. activated_at rejestruje rzeczywisty moment wykonania operacji UTC, a nie fikcyjny czas z podanej daty. expires_on wyliczamy z wybranej daty według zatwierdzonych reguł kalendarzowych. Data przyszła daje stan scheduled i blokuje wykorzystanie wejścia do dnia starts_on; nie wymaga następnej aktywacji. Data wsteczna może oznaczać, że zakupiony okres już upłynął. Wybór daty nie zmienia opłaty, historii płatności, przyznanego salda ani terminów już aktywowanych karnetów. Bez zmian pozostaje odrębna ścieżka przedłużeń. Zakres: MEM-002/003/006, ACT-01, STAFF.
+
+
+## Aktualny PDF po ustaleniu dat aktywacji — 2026-12-07
+
+Po aktywacji pobranie PDF przez uprawnionego klienta, gościa z właściwą sesją albo personel pokazuje bieżące ustalone starts_on i expires_on, również dla daty wpisanej ręcznie i przyszłego okresu. Nie wolno zwracać w tym przypadku zapamiętanego dokumentu sprzed aktywacji bez dat. Historycznie bezterminowy karnet pokazuje datę rozpoczęcia bez fikcyjnej daty końca. Dokument wysłany wcześniej e-mailem pozostaje historycznym załącznikiem; samo pobranie aktualnego PDF nie wysyła nowego maila. Zachowujemy artefakt i historię pierwotnej dostawy. Zakres: PDF-003, ACT-01, NTF-003, NFR-002.
+
+
+## Podział własnych karnetów — 2026-12-07
+
+Widok „Moje karnety” ma zakładki „Obecne” (domyślna) i „Zakończone”, z licznikami wszystkich przypisanych pozycji. Obecne obejmują oczekujące na aktywację, aktywne i zaplanowane. Zakończone obejmują karnety po upływie daty ważności oraz z wykorzystanym limitem wejść; ostatni dzień ważności jest nadal obecny. Klasyfikacja używa dnia Europe/Warsaw i nie zmienia historii. Filtr stosujemy przed paginacją, aby archiwalne zakupy nie wypierały bieżących z pierwszej strony. Zachowujemy dotychczasowe powiązania kupującego/posiadacza, zakupy dla innych osób, dostęp do szczegółów i PDF, bez dołączania zakupów gościnnych. Zakres: ACC-006/008, MEM-006 i NFR-002.
+
+
+## Lista w obsłudze karnetów bez wcześniejszego wyszukiwania — 2026-12-07
+
+Administrator i pracownik widzą w „Obsłudze karnetów” od razu listę zakupów, od najnowszych, po 15 na stronę. Numer telefonu pozostaje opcjonalnym filtrem zapisywanym w sesji; „Pokaż wszystkie” czyści go i wraca na pierwszą stronę. Lista pokazuje posiadacza, plan, status i dostępne daty oraz saldo wejść; operacje płatności, aktywacji i odliczania pozostają w szczegółach właściwego karnetu z potwierdzeniem. Nie tworzymy ogólnodostępnej listy kont ani nie dołączamy dodatkowych danych kontaktowych. Zastępuje to wcześniejszy techniczny wymóg pustej listy przed wyszukiwaniem. Obowiązują dotychczasowe uprawnienia personelu i blokada zawieszonych kont. Zakres: STF-001/002/003/005 i NFR-002.
+
+
+## Klienci klubu — 2026-12-07
+
+Administrator ma zakładkę „Klienci klubu” w grupie Sprzedaż: „Konta klientów” oraz osobno „Zakupy osób bez konta” (wybór właścicielki). Lista kont obejmuje wszystkie zarejestrowane konta roli customer, także bez zakupów, niezweryfikowane i zawieszone; bez administratorów i pracowników. Dostępne są wyszukiwanie po nazwie, e-mailu i znormalizowanym telefonie, dane kontaktowe, status, liczniki oraz profil z zamówieniami powiązanymi jawnie przez purchaser_user_id lub holder_user_id. Profil umożliwia przejście do sprzedaży dla konta i obsługi konkretnego karnetu.
+
+Zakupy z kupującym lub posiadaczem bez konta pokazujemy jako oddzielne zamówienia, również gdy tylko jedna strona nie ma konta. Nie deduplikujemy kontaktów i nie dołączamy ich do profilu na podstawie telefonu/e-maila. Listy oraz historia mają paginację; wyszukiwanie jest zapisywane w sesji bez danych kontaktowych w URL. Widoki są tylko dla aktywnego, zweryfikowanego administratora; nie dodajemy edycji ról, kasowania kont ani scalania zakupów. Zakres: ADM-002, ACC-005/006/008, OD-05 i NFR-002.

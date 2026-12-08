@@ -4,7 +4,7 @@ import ActionButton from '@/components/shared/ActionButton.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import FormField from '@/components/shared/FormField.vue';
 import Pagination from '@/components/shared/Pagination.vue';
-import { orderTitles, orderDate } from '@/lib/orderPresentation';
+import { businessDate, orderTitles, orderDate } from '@/lib/orderPresentation';
 import { create, search } from '@/routes/staff/memberships';
 import type { CheckoutOrder } from '@/types/checkout';
 import type { PaginationLink } from '@/types/pagination';
@@ -28,7 +28,8 @@ function submit() {
         <div>
             <h1 class="text-3xl font-bold">Obsługa karnetów</h1>
             <p class="mt-2 text-muted-foreground">
-                Wyszukaj posiadacza i wybierz właściwy zakup.
+                Wybierz karnet z listy lub wyszukaj posiadacza po numerze
+                telefonu.
             </p>
         </div>
         <ActionButton as-child
@@ -56,7 +57,7 @@ function submit() {
                 form.phone = '';
                 submit();
             "
-            >Wyczyść</ActionButton
+            >Pokaż wszystkie</ActionButton
         >
     </form>
     <section v-if="accounts.length" class="mb-6 rounded-2xl border bg-card p-5">
@@ -76,8 +77,9 @@ function submit() {
     </section>
     <div v-if="results.data.length" class="space-y-4">
         <p class="text-sm text-muted-foreground">
-            Znalezionych zakupów: {{ results.total }}. Sprawdź imię i nazwisko —
-            nie łączymy osób po numerze telefonu.
+            {{ phone ? 'Znalezionych zakupów' : 'Wszystkich zakupów' }}:
+            {{ results.total }}. Sprawdź imię i nazwisko — nie łączymy osób po
+            numerze telefonu.
         </p>
         <article
             v-for="order in results.data"
@@ -91,6 +93,15 @@ function submit() {
                 {{ order.planName }} · {{ order.priceLabel }}
             </p>
             <p class="mt-2">{{ orderTitles[order.state] }}</p>
+            <p v-if="order.startsOn" class="mt-2 text-sm">
+                Od {{ businessDate(order.startsOn)
+                }}<span v-if="order.expiresOn">
+                    do {{ businessDate(order.expiresOn) }} (włącznie)</span
+                >
+            </p>
+            <p v-if="order.entriesRemaining !== null" class="mt-2 text-sm">
+                Pozostałe wejścia: <strong>{{ order.entriesRemaining }}</strong>
+            </p>
             <p class="mt-2 text-sm text-muted-foreground">
                 Zakup: {{ orderDate(order.orderedAt) }}
             </p>
@@ -107,11 +118,11 @@ function submit() {
     </div>
     <EmptyState
         v-else
-        :title="phone ? 'Nie znaleziono zakupów' : 'Wyszukaj posiadacza'"
+        :title="phone ? 'Nie znaleziono zakupów' : 'Brak karnetów i zamówień'"
         :description="
             phone
                 ? 'Sprawdź numer telefonu lub rozpocznij sprzedaż w recepcji.'
-                : 'Podaj numer telefonu, aby zobaczyć karnety i zamówienia przypisane do posiadaczy.'
+                : 'Zakupy pojawią się tutaj po złożeniu zamówienia lub zapisaniu sprzedaży w recepcji.'
         "
     />
 </template>

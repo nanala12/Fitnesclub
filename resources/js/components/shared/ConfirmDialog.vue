@@ -72,6 +72,7 @@ function preventWhileProcessing(event: Event) {
                 <DialogTitle>{{ title }}</DialogTitle>
                 <DialogDescription>{{ description }}</DialogDescription>
             </DialogHeader>
+            <slot />
             <FeedbackMessage v-if="error" variant="error" :title="error" />
             <DialogFooter class="gap-2">
                 <DialogClose as-child

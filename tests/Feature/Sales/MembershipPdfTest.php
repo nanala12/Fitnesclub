@@ -288,3 +288,85 @@ test('a file path belonging to another delivery cannot be downloaded', function 
     $other = DocumentDelivery::factory()->create(['membership_id' => $this->member->id, 'recipient_email' => $this->order->recipient_email, 'storage_path' => $path]);
     expect(fn () => app(GenerateMembershipPdf::class)->handle($other->id))->toThrow(MembershipPdfException::class);
 });
+
+test('download replaces the pending view with purchased validity dates without rewriting the delivery artifact', function (string $kind, string $start, string $expiry) {
+    $plan = $kind === 'time'
+        ? MembershipPlan::factory()->create(['duration_months' => 1])
+        : MembershipPlan::factory()->entries(8)->create(['duration_months' => 2]);
+    $order = Order::factory()->paidAtReception()->create(['membership_plan_id' => $plan->id]);
+    Payment::factory()->create(['order_id' => $order->id, 'status' => 'confirmed', 'confirmed_at' => now(),
+        'provider' => 'reception', 'method' => 'cash', 'confirmed_by_user_id' => $order->created_by_user_id]);
+    $member = app(IssuePaidMembership::class)->handle($order->id, null);
+    $delivery = DocumentDelivery::where('membership_id', $member->id)->sole();
+    $seen = [];
+    $renderer = Mockery::mock(MembershipPdfRenderer::class)->makePartial();
+    $renderer->shouldReceive('render')->twice()->with(Mockery::on(function (MembershipPdfData $data) use (&$seen): bool {
+        $seen[] = [$data->startsOn, $data->expiresOn];
+
+        return true;
+    }))->passthru();
+    $this->app->instance(MembershipPdfRenderer::class, $renderer);
+    $path = app(GenerateMembershipPdf::class)->handle($delivery->id);
+    $pendingBytes = Storage::disk('membership_documents')->get($path);
+    $deliveryBefore = $delivery->fresh()->getAttributes();
+    app(ActivateMembership::class)->handle($this->staff, $member->id, $start);
+    $purchaseBefore = [$order->fresh()->getAttributes(), $member->fresh()->getAttributes(), Payment::where('order_id', $order->id)->sole()->getAttributes()];
+    $response = $this->actingAs($this->staff)->get(route('memberships.pdf', $member->id));
+    $response->assertOk()->assertDownload('karnet-activefit.pdf')->assertHeader('Content-Type', 'application/pdf');
+    expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store');
+    expect($response->streamedContent())->toStartWith('%PDF-')->not->toBe($pendingBytes);
+    expect($seen)->toBe([[null, null], [CarbonImmutable::parse($start)->format('d.m.Y'), CarbonImmutable::parse($expiry)->format('d.m.Y')]])
+        ->and(Storage::disk('membership_documents')->get($path))->toBe($pendingBytes)
+        ->and($delivery->fresh()->getAttributes())->toBe($deliveryBefore)
+        ->and([$order->fresh()->getAttributes(), $member->fresh()->getAttributes(), Payment::where('order_id', $order->id)->sole()->getAttributes()])->toBe($purchaseBefore);
+    Mail::assertNothingSent();
+    Http::assertNothingSent();
+})->with([
+    ['time', '2027-01-31', '2027-02-28'],
+    ['entries', '2027-01-31', '2027-03-30'],
+    ['time', '2026-10-25', '2026-11-24'],
+]);
+
+test('guest download after activation renders the current start date while enforcing the original session', function () {
+    $requestId = (string) Str::uuid();
+    DB::table('orders')->where('id', $this->order->id)->update(['checkout_request_id' => $requestId]);
+    $path = app(GenerateMembershipPdf::class)->handle($this->delivery->id);
+    app(ActivateMembership::class)->handle($this->staff, $this->member->id, '2026-12-01');
+    $url = route('checkout.pdf', $this->order->public_reference);
+    $renderer = Mockery::mock(MembershipPdfRenderer::class)->makePartial();
+    $renderer->shouldReceive('render')->once()->with(Mockery::on(fn (MembershipPdfData $data): bool => $data->startsOn === '01.12.2026' && $data->expiresOn === null))->passthru();
+    $this->app->instance(MembershipPdfRenderer::class, $renderer);
+    $this->get($url)->assertNotFound();
+    $this->withSession(['checkout_requests' => [$requestId => ['issued_at' => now()->timestamp, 'user_id' => null]]])->get($url)->assertOk()->assertDownload();
+    expect($this->delivery->fresh()->storage_path)->toBe($path);
+    $this->flushSession();
+    $this->actingAs(User::factory()->create(['email' => 'holder@example.test']))->get($url)->assertNotFound();
+});
+
+test('current PDF failure preserves the original artifact and returns a safe retry response', function () {
+    $path = app(GenerateMembershipPdf::class)->handle($this->delivery->id);
+    $bytes = Storage::disk('membership_documents')->get($path);
+    app(ActivateMembership::class)->handle($this->staff, $this->member->id);
+    $renderer = Mockery::mock(MembershipPdfRenderer::class);
+    $renderer->shouldReceive('render')->once()->andThrow(new RuntimeException('holder@example.test'));
+    $this->app->instance(MembershipPdfRenderer::class, $renderer);
+    $this->actingAs($this->staff)->get(route('memberships.pdf', $this->member->id))->assertStatus(503)->assertDontSee('holder@example.test');
+    expect(Storage::disk('membership_documents')->get($path))->toBe($bytes)
+        ->and($this->delivery->fresh()->storage_path)->toBe($path);
+    Mail::assertNothingSent();
+});
+
+test('current PDF still validates payment and recipient before rendering despite an existing artifact', function (bool $tamperPayment) {
+    $path = app(GenerateMembershipPdf::class)->handle($this->delivery->id);
+    app(ActivateMembership::class)->handle($this->staff, $this->member->id);
+    if ($tamperPayment) {
+        Payment::sole()->forceFill(['status' => 'pending'])->save();
+    } else {
+        DB::table('document_deliveries')->where('id', $this->delivery->id)->update(['recipient_email' => 'wrong@example.test']);
+    }
+    $renderer = Mockery::mock(MembershipPdfRenderer::class);
+    $renderer->shouldNotReceive('render');
+    $this->app->instance(MembershipPdfRenderer::class, $renderer);
+    $this->actingAs($this->staff)->get(route('memberships.pdf', $this->member->id))->assertStatus(503);
+    expect(Storage::disk('membership_documents')->exists($path))->toBeTrue();
+})->with([true, false]);

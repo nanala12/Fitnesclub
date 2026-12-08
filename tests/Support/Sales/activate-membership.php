@@ -13,7 +13,7 @@ if (! $app->environment('testing') || DB::getDriverName() !== 'mysql' || DB::con
     throw new RuntimeException('An isolated MySQL testing database is required.');
 }
 [$script, $membershipId, $actorId, $barrier, $worker] = $argv;
-$result = DB::transaction(function () use ($membershipId, $actorId, $barrier, $worker): string {
+$result = DB::transaction(function () use ($membershipId, $actorId, $barrier, $worker, $argv): string {
     Membership::query()->whereKey((int) $membershipId)->get();
     touch($barrier.'.'.$worker);
     $deadline = microtime(true) + 10;
@@ -23,8 +23,8 @@ $result = DB::transaction(function () use ($membershipId, $actorId, $barrier, $w
         }
         usleep(10000);
     }
-    $membership = app(ActivateMembership::class)->handle(User::findOrFail((int) $actorId), (int) $membershipId);
+    $membership = app(ActivateMembership::class)->handle(User::findOrFail((int) $actorId), (int) $membershipId, $argv[5] ?? null);
 
-    return json_encode(['id' => $membership->id, 'actor' => $membership->activated_by_user_id, 'activated' => $membership->activated_at->toISOString()], JSON_THROW_ON_ERROR);
+    return json_encode(['id' => $membership->id, 'actor' => $membership->activated_by_user_id, 'activated' => $membership->activated_at->toISOString(), 'starts_on' => $membership->starts_on->toDateString()], JSON_THROW_ON_ERROR);
 });
 echo $result;

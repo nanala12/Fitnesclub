@@ -39,6 +39,16 @@ class MembershipPdfController extends Controller
         $delivery = DocumentDelivery::query()->where('membership_id', $membership->id)->where('kind', 'membership_pdf')
             ->where('idempotency_key', 'membership:'.$membership->id.':initial-pdf')->firstOrFail();
         try {
+            if ($membership->starts_on !== null) {
+                $bytes = $generate->renderCurrent($delivery->id);
+
+                return response()->streamDownload(static function () use ($bytes): void {
+                    echo $bytes;
+                }, 'karnet-activefit.pdf', [
+                    'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
+                    'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex, nofollow', 'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
             $path = $generate->handle($delivery->id);
 
             return Storage::disk('membership_documents')->download($path, 'karnet-activefit.pdf', [

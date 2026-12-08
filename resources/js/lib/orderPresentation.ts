@@ -8,7 +8,7 @@ export const orderTitles: Record<CheckoutOrder['state'], string> = {
     failed: 'Płatność nieudana',
     cancelled: 'Płatność przerwana lub anulowana',
     active: 'Opłacono — karnet jest aktywny',
-    scheduled: 'Opłacono — przedłużenie ma ustalony termin',
+    scheduled: 'Opłacono — karnet ma ustalony termin',
     expired: 'Opłacono — okres karnetu zakończony',
     exhausted: 'Opłacono — wejścia zostały wykorzystane lub przeniesione',
 };

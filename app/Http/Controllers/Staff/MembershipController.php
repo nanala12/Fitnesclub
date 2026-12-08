@@ -32,8 +32,7 @@ class MembershipController extends Controller
         $this->authorizeStaff($request);
         $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
         $phone = $request->session()->get('staff_holder_phone');
-        $orders = Order::query()->when($phone === null, fn ($query) => $query->whereRaw('1 = 0'))
-            ->when($phone !== null, fn ($query) => $query->where('holder_phone', $phone))
+        $orders = Order::query()->when($phone !== null, fn ($query) => $query->where('holder_phone', $phone))
             ->with(['payments', 'membership'])->orderByDesc('id')->paginate(15);
 
         return $this->page($request, 'staff/memberships/Index', ['phone' => $phone,
@@ -72,6 +71,7 @@ class MembershipController extends Controller
             'holder' => ['name' => $order->holder_first_name.' '.$order->holder_last_name, 'phone' => $order->holder_phone, 'email' => $order->holder_email],
             'canConfirmPayment' => $order->sales_channel === SalesChannel::Reception && $order->status === OrderStatus::Pending,
             'membershipId' => $member?->id,
+            'activationDate' => now('Europe/Warsaw')->toDateString(),
             'canActivate' => $purchase['paid'] && $purchase['state'] === 'pending_activation' && $member?->renewed_from_id === null,
             'canRedeem' => $purchase['paid'] && $purchase['state'] === 'active' && ($member->entries_remaining ?? 0) > 0,
             'activatedAt' => $member?->activated_at?->toISOString(), 'activatedBy' => $member?->activatedBy?->name,
@@ -82,7 +82,7 @@ class MembershipController extends Controller
 
     public function activate(int $membership, MembershipOperationRequest $request, ActivateMembership $activate): RedirectResponse
     {
-        $activate->handle($request->user(), $membership);
+        $activate->handle($request->user(), $membership, $request->validated('activation_date'));
 
         return $this->backToMember($membership, 'Karnet został aktywowany. Nie odliczono wejścia.');
     }

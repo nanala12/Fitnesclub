@@ -13,7 +13,7 @@ use Symfony\Component\Process\Process;
 
 uses(DatabaseMigrations::class);
 
-test('two employees activate once even with existing repeatable read snapshots', function () {
+test('two employees activate once even with existing repeatable read snapshots', function (bool $customDates) {
     if (DB::getDriverName() !== 'mysql') {
         $this->markTestSkipped('Concurrent activation row locks require MySQL.');
     }
@@ -28,7 +28,7 @@ test('two employees activate once even with existing repeatable read snapshots',
     $processes = [];
     try {
         foreach ([0, 1] as $worker) {
-            $process = new Process([PHP_BINARY, base_path('tests/Support/Sales/activate-membership.php'), (string) $membership->id, (string) $actors[$worker]->id, $barrier, (string) $worker], base_path(), $environment, timeout: 20);
+            $process = new Process([PHP_BINARY, base_path('tests/Support/Sales/activate-membership.php'), (string) $membership->id, (string) $actors[$worker]->id, $barrier, (string) $worker, ...($customDates ? [$worker === 0 ? '2027-01-31' : '2027-03-01'] : [])], base_path(), $environment, timeout: 20);
             $process->start();
             $processes[] = $process;
         }
@@ -60,4 +60,4 @@ test('two employees activate once even with existing repeatable read snapshots',
             }
         }
     }
-});
+})->with([false, true]);

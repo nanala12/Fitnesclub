@@ -19,7 +19,7 @@ function date(value: string) {
         class="grid gap-6"
         :class="
             fullWidth
-                ? 'snap-x snap-mandatory auto-cols-[min(85vw,360px)] grid-flow-col overflow-x-auto px-4 pb-4 sm:px-5 xl:auto-cols-auto xl:grid-flow-row xl:grid-cols-6 xl:overflow-x-visible'
+                ? 'snap-x snap-mandatory auto-cols-[min(85vw,360px)] grid-flow-col overflow-x-auto px-4 pb-4 sm:px-5'
                 : 'sm:grid-cols-2 lg:grid-cols-3'
         "
         :tabindex="fullWidth ? 0 : undefined"
@@ -39,19 +39,13 @@ function date(value: string) {
                 aspect-ratio="16/10"
                 class="w-full min-w-0 shrink-0 rounded-none!"
             />
-            <div
-                class="flex min-w-0 flex-1 flex-col items-start gap-4"
-                :class="fullWidth ? 'p-4' : 'p-6'"
-            >
+            <div class="flex min-w-0 flex-1 flex-col items-start gap-4 p-6">
                 <time
                     :datetime="post.publishedAt"
                     class="text-xs text-muted-foreground"
                     >{{ date(post.publishedAt) }}</time
                 >
-                <h2
-                    class="font-bold break-words"
-                    :class="fullWidth ? 'text-base' : 'text-xl'"
-                >
+                <h2 class="text-xl font-bold break-words">
                     <Link
                         :href="post.href"
                         class="focus-visible:outline-2 focus-visible:outline-ring"

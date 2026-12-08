@@ -14,12 +14,32 @@ class CustomerMembershipController extends Controller
 {
     public function index(Request $request, OrderSummary $summary): Response
     {
-        $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
-        $memberships = $this->owned($request)->with(['order.payments', 'order.membership'])
-            ->orderByDesc('id')->paginate(12);
+        $data = $request->validate(['page' => ['sometimes', 'integer', 'min:1'], 'status' => ['sometimes', 'string', 'in:current,archived']]);
+        $status = $data['status'] ?? 'current';
+        $today = now('Europe/Warsaw')->toDateString();
+        $owned = $this->owned($request);
+        $archivedCount = $this->ended(clone $owned, $today)->count();
+        $total = (clone $owned)->count();
+        $filtered = $status === 'archived' ? $this->ended($owned, $today)
+            : $owned->whereNot(fn (Builder $query): Builder => $this->ended($query, $today));
+        $memberships = $filtered->with(['order.payments', 'order.membership'])
+            ->orderByDesc('id')->paginate(12)->withQueryString();
 
-        return $this->page($request, 'memberships/Index', ['memberships' => $memberships->through(
-            fn (Membership $membership): array => $this->data($membership, $request, $summary))]);
+        return $this->page($request, 'memberships/Index', ['status' => $status,
+            'counts' => ['current' => $total - $archivedCount, 'archived' => $archivedCount],
+            'memberships' => $memberships->through(
+                fn (Membership $membership): array => $this->data($membership, $request, $summary))]);
+    }
+
+    /** @param Builder<Membership> $query
+     * @return Builder<Membership>
+     */
+    private function ended(Builder $query, string $today): Builder
+    {
+        return $query->whereNotNull('starts_on')->where('starts_on', '<=', $today)
+            ->where(fn (Builder $ended): Builder => $ended
+                ->where(fn (Builder $expired): Builder => $expired->whereNotNull('expires_on')->where('expires_on', '<', $today))
+                ->orWhere(fn (Builder $exhausted): Builder => $exhausted->whereNotNull('entries_remaining')->where('entries_remaining', '<=', 0)));
     }
 
     public function show(int $membership, Request $request, OrderSummary $summary): Response

@@ -75,8 +75,8 @@ function refresh() {
             v-else-if="order.state === 'scheduled'"
             class="mt-5 text-muted-foreground"
         >
-            Przedłużenie rozpocznie się w podanym terminie, bez kolejnej
-            aktywacji w recepcji.
+            Karnet rozpocznie ważność w podanym terminie, bez kolejnej aktywacji
+            w recepcji.
         </p>
         <p
             v-else-if="order.state === 'active'"

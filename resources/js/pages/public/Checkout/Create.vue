@@ -338,7 +338,7 @@ function submit() {
                 :loading="form.processing"
                 :disabled="!canSubmit"
                 loading-text="Przygotowujemy płatność…"
-                >Przejdź do płatności →</ActionButton
+                >Zamawiam i płacę →</ActionButton
             >
             <p class="mt-4 text-xs text-muted-foreground">
                 Płatność przez PayU. Jedno zamówienie obejmuje jeden karnet.

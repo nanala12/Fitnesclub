@@ -131,3 +131,47 @@ test('member and entry history are paginated and invalid pages rejected', functi
     $this->get(route('memberships.show', [$member->id, 'page' => 2]))->assertInertia(fn (Assert $page) => $page->has('entries.data', 1));
     $this->get(route('memberships.index', ['page' => 0]))->assertSessionHasErrors('page');
 });
+
+test('current and archived memberships are separated with inclusive dates and complete owned counts', function () {
+    $active = customerPaidMember([], ['starts_on' => '2026-11-01', 'expires_on' => '2026-11-26', 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    $pending = customerPaidMember();
+    $future = customerPaidMember([], ['starts_on' => '2026-12-01', 'expires_on' => '2026-12-31', 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    $expired = customerPaidMember([], ['starts_on' => '2026-10-01', 'expires_on' => '2026-11-25', 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    $entries = MembershipPlan::factory()->entries(8)->create();
+    $unlimited = customerPaidMember(['membership_plan_id' => $entries->id], ['starts_on' => '2026-11-01', 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    $exhausted = customerPaidMember(['membership_plan_id' => $entries->id], ['starts_on' => '2026-11-01', 'entries_remaining' => 0, 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    $family = customerPaidMember(['holder_user_id' => null], ['starts_on' => '2026-10-01', 'expires_on' => '2026-11-25', 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    customerPaidMember(['purchaser_user_id' => null, 'holder_user_id' => null], ['starts_on' => '2026-10-01', 'expires_on' => '2026-11-25', 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    $this->actingAs($this->customer)->get(route('memberships.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('status', 'current')->where('counts.current', 4)->where('counts.archived', 3)
+        ->where('memberships.total', 4)->where('memberships.data', fn ($items): bool => collect($items)->pluck('id')->all() === [$unlimited->id, $future->id, $pending->id, $active->id]));
+    $this->get(route('memberships.index', ['status' => 'archived']))->assertInertia(fn (Assert $page) => $page
+        ->where('status', 'archived')->where('counts.current', 4)->where('counts.archived', 3)
+        ->where('memberships.total', 3)->where('memberships.data.0.id', $family->id)->where('memberships.data.0.forAnotherPerson', true)
+        ->where('memberships.data.1.id', $exhausted->id)->where('memberships.data.1.state', 'exhausted')
+        ->where('memberships.data.2.id', $expired->id)->where('memberships.data.2.state', 'expired'));
+    $this->get(route('memberships.show', $expired->id))->assertOk();
+    $this->travelTo(CarbonImmutable::parse('2026-11-26T23:30:00Z'));
+    $this->get(route('memberships.index'))->assertInertia(fn (Assert $page) => $page->where('counts.current', 3)->where('counts.archived', 4));
+});
+
+test('archived pagination preserves its filter and does not displace current passes', function () {
+    $current = customerPaidMember();
+    for ($i = 0; $i < 13; $i++) {
+        customerPaidMember([], ['starts_on' => '2026-10-01', 'expires_on' => '2026-10-31', 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    }
+    $this->actingAs($this->customer)->get(route('memberships.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('memberships.data', 1)->where('memberships.data.0.id', $current->id)->where('counts.archived', 13));
+    $this->get(route('memberships.index', ['status' => 'archived']))->assertInertia(fn (Assert $page) => $page
+        ->has('memberships.data', 12)->where('memberships.total', 13)
+        ->where('memberships.next_page_url', fn ($url): bool => str_contains($url, 'status=archived') && str_contains($url, 'page=2')));
+    $this->get(route('memberships.index', ['status' => 'archived', 'page' => 2]))->assertInertia(fn (Assert $page) => $page->has('memberships.data', 1));
+});
+
+test('membership category filter rejects invalid values and retains account isolation', function () {
+    customerPaidMember([], ['starts_on' => '2026-10-01', 'expires_on' => '2026-10-31', 'activated_at' => now(), 'activated_by_user_id' => $this->staff->id]);
+    $this->actingAs($this->customer)->get(route('memberships.index', ['status' => 'all']))->assertSessionHasErrors('status');
+    $this->get(route('memberships.index', ['status' => ['archived']]))->assertSessionHasErrors('status');
+    $this->actingAs(User::factory()->admin()->create())->get(route('memberships.index', ['status' => 'archived']))->assertInertia(fn (Assert $page) => $page
+        ->where('counts.current', 0)->where('counts.archived', 0)->has('memberships.data', 0));
+});

@@ -3,6 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ActionButton from '@/components/shared/ActionButton.vue';
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
+import FormField from '@/components/shared/FormField.vue';
 import Pagination from '@/components/shared/Pagination.vue';
 import {
     businessDate,
@@ -24,6 +25,7 @@ const props = defineProps<{
     holder: { name: string; phone: string; email: string };
     canConfirmPayment: boolean;
     membershipId: number | null;
+    activationDate: string;
     canActivate: boolean;
     canRedeem: boolean;
     activatedAt: string | null;
@@ -36,11 +38,15 @@ const props = defineProps<{
 }>();
 const operation = ref<'activate' | 'redeem' | 'payment'>('activate');
 const open = ref(false);
-const form = useForm({ confirmed: true, request_id: '' });
+const form = useForm({
+    confirmed: true,
+    request_id: '',
+    activation_date: props.activationDate,
+});
 const title = computed(
     () =>
         ({
-            activate: 'Aktywować karnet przy pierwszej wizycie?',
+            activate: 'Ustalić datę rozpoczęcia karnetu?',
             redeem: 'Odliczyć jedno wejście?',
             payment: 'Potwierdzić otrzymanie opłaty?',
         })[operation.value],
@@ -50,13 +56,14 @@ const description = computed(
         `${props.holder.name} · ${props.order.planName}. ` +
         {
             activate:
-                'Ważność rozpocznie się dzisiaj. Aktywacja nie odlicza wejścia.',
+                'Okres ważności zostanie obliczony od wybranej daty. Aktywacja nie odlicza wejścia.',
             redeem: `Pozostało ${props.order.entriesRemaining} wejść. Zapiszesz wykorzystanie jednego wejścia.`,
             payment: `${props.order.priceLabel} · ${paymentMethods[props.order.paymentMethod]}. Potwierdź wyłącznie pieniądze już otrzymane. Karnet będzie czekał na aktywację.`,
         }[operation.value],
 );
 function choose(value: typeof operation.value) {
     operation.value = value;
+    if (value === 'activate') form.activation_date = props.activationDate;
     form.request_id = crypto.randomUUID();
     form.clearErrors();
     open.value = true;
@@ -68,7 +75,9 @@ function submit() {
             : operation.value === 'activate'
               ? activate.url(props.membershipId!)
               : redeem.url(props.membershipId!);
-    form.post(url, {
+    form.transform(({ activation_date, ...data }) =>
+        operation.value === 'activate' ? { ...data, activation_date } : data,
+    ).post(url, {
         preserveScroll: true,
         onSuccess: () => {
             open.value = false;
@@ -162,9 +171,26 @@ function submit() {
         v-model:open="open"
         :title="title"
         :description="description"
-        confirm-label="Potwierdź"
+        :confirm-label="
+            operation === 'activate' ? 'Potwierdź aktywację' : 'Potwierdź'
+        "
         :processing="form.processing"
         :error="Object.values(form.errors)[0]"
         @confirm="submit"
-    />
+    >
+        <FormField
+            v-if="operation === 'activate'"
+            id="activation-date"
+            v-model="form.activation_date"
+            name="activation_date"
+            type="date"
+            label="Data rozpoczęcia ważności"
+            min="1000-01-01"
+            max="9999-12-31"
+            required
+            :disabled="form.processing"
+            :error="form.errors.activation_date"
+            hint="Możesz wskazać datę wcześniejszą lub przyszłą. Przed wybraną datą karnet nie pozwoli na wejście."
+        />
+    </ConfirmDialog>
 </template>
