@@ -167,3 +167,32 @@ Gotowa treść zapytania do wsparcia — do wysłania przez właścicielkę po w
 > Planuję wdrożyć Laravel 13 / Inertia / Vue na pakiecie [NAZWA]. Proszę potwierdzić PHP >=8.4.1 zarówno dla WWW, jak i crona/CLI oraz podać ścieżkę interpretera. Czy CLI ma pcntl i obsługuje timeouty zadań? Czy można uruchomić Artisan przez SSH/terminal lub przy Państwa pomocy? Jak wywołać schedule:run co minutę oraz queue:work z argumentami i blokadą nakładania procesów? Jakie są limity czasu procesu i czy dostępny jest nadzorowany worker? Proszę też o wersję MySQL/MariaDB, możliwość ustawienia webroot na public/ z prywatnym storage poza nim, warunki połączeń HTTPS do PayU oraz SMTP i możliwość odtworzenia backupu do osobnej bazy/katalogu.
 
 Odpowiedź na temat MariaDB zamiast testowanego MySQL wymaga osobnej weryfikacji migracji, CHECK constraints, transakcji i współbieżności; nie zakładamy zgodności na podstawie samej nazwy panelu. Ustalenia dostawcy i realny smoke/restore są nadal bramką odbioru TASK-040.
+
+## LH.pl — potwierdzony panel i cron przez Bash (2026-12-08)
+
+Na koncie potwierdzono PHP CLI `/usr/local/php84-fpm/bin/php` (8.4.28), `/usr/bin/flock`, brak `pcntl` oraz filesystem konta z `noexec`. Panel pozwala wywoływać `/bin/bash` z plikiem `.sh`; alias `php` z interaktywnego SSH nie obowiązuje w cronie. Wszystkie 34 migracje mają status Ran. Samo `schedule:list` nie potwierdza uruchomienia crona; `crontab -l` nie udostępnia tu listy z panelu.
+
+Repozytorium zawiera `cron-schedule.sh` w głównym katalogu aplikacji. Uruchamiany przez Bash działa również na `noexec`; nie potrzebuje `chmod +x`. Wyznacza katalog aplikacji ze swojego położenia. Uruchamia scheduler i potem jedno zadanie kolejki database/default. Osobne blokady chronią przed nakładaniem; zajęty worker nie blokuje kolejnego schedulera. Logi: `storage/logs/scheduler.log` i `storage/logs/worker.log` (wymagana rotacja). Wariant ma przepustowość najwyżej jednego joba na minutę; większy ruch wymaga nadzorowanego workera lub innego uzgodnionego sposobu przetwarzania.
+
+Bez pcntl PHP nie egzekwuje timeoutów zadań Laravela. Skrypt wymaga `/usr/bin/timeout`, ogranicza pojedyncze wywołanie workera do 70 s z wymuszeniem zakończenia po dalszych 5 s i sprawdza `retry_after >= 90` przed rozpoczęciem. Jeśli hosting zabija procesy wcześniej, nadal trzeba uzgodnić limity. Przerwanie SMTP może mieć niepewny wynik; istniejący mechanizm dostaw PDF odzyskuje przerwane próby do przeglądu, nie należy ponawiać ich masowo. Skrypt nie zastępuje testu dostawy i odzyskania po awarii.
+
+Przed aktywacją: potwierdź dostępność `command -v timeout` oraz limit procesów co najmniej 75 s. Napraw wyniki deployment:check: environment, debug_disabled, secure_session, smtp_configuration i private_membership_documents_storage. Katalog PDF według config/filesystems.php: `storage/app/membership-documents` — utworzyć, jeśli nie istnieje, zapewnić zapis użytkownikowi PHP, nie publikować przez storage:link. PayU jest wyłączone: nie włączać płatności produkcyjnych tylko po to, aby usunąć fail payu_environment. Sandbox wymaga osobnego środowiska; konfigurację produkcyjną operator ustala oddzielnie.
+
+Po wgraniu pliku i przygotowaniu SMTP/PDF ustaw w panelu ActiveFit (nie edytuj zadania APB):
+
+```text
+Minuta: *
+Godzina: *
+Dzień miesiąca: *
+Miesiąc: *
+Dzień tygodnia: *
+Polecenie: /bin/bash public_html/activefit.rubin-it.pl/cron-schedule.sh
+```
+
+Jeśli panel wymaga pełnej ścieżki:
+
+```text
+/bin/bash /home/platne/serwer539638/public_html/activefit.rubin-it.pl/cron-schedule.sh
+```
+
+Weryfikacja po kilku minutach: panel (ostatnie uruchomienie), znaczniki czasu logów i prywatna kontrola ich zawartości. Aktywacja przetwarza oczekujące jobs i może wysłać prawdziwe wiadomości. W tej sesji nie dodano zadania w panelu, nie uruchomiono schedulera/workera na hostingu i nie wysłano maili. Lokalne kontrole: `bash -n`, atrapy PHP (kolejność scheduler/worker, blokada zajętego workera bez blokowania schedulera, brak interpretera), bez wykonywania kodu aplikacji. Powiązania: PDF-003, NFR-007/008, CMS, zaproszenia STAFF/ADM.
