@@ -1,0 +1,392 @@
+{
+    "source": "https://www.activefit.pl/",
+    "entries": [
+        {
+            "kind": "gallery_category",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit",
+            "data": {
+                "name": "Fitness Klub \"Active Fit\"",
+                "short_description": null,
+                "is_published": true
+            }
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#f42ea1f49745ec470a35",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/f42ea1f49745ec470a354786f0e4d13757392360083ea11db32aeff965095b15.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 22"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#f3c8b4401e6848cb3316",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/f3c8b4401e6848cb3316ad1686172d9d9f8fef0b341f6c1ae3b99bd012e93e0f.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew Traugutta 30 trening personalny siłownia 12"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#fa62cf7ec6ea386d6b71",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/fa62cf7ec6ea386d6b713c5e5e1934f0c5053dcf371397b3df6726d59d03c4d4.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew Traugutta 30 trening personalny siłownia 10"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#88687b387fa0509d1c60",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/88687b387fa0509d1c60cea7834bacec57a8a797e9784f1408d62c37fad02c6b.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew Traugutta 30 trening personalny siłownia 9"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#abc016abf09207f6604f",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/abc016abf09207f6604f0162e61c4f5f9155829f01acf7743dd672132f811570.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 20"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#cb08df2f8f615f27fd2f",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/cb08df2f8f615f27fd2f82188d34f39646437d17cdc4261f4a94e7a3b030a522.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew Traugutta 30 trening personalny siłownia 5"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#13856797edf0e36733b3",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/13856797edf0e36733b362ed704665909a867d761defc4648f6774f006d010db.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 27"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#62454b0271da89c4e562",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/62454b0271da89c4e5625282a6d1b84b3b65cdbc554ed17671e4b43aabd9549d.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 26"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#22fe38cd03ad1f75c271",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/22fe38cd03ad1f75c271a98450c6ba73a6de7570f03ed3c6d6f443000a1f13bb.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 25"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#bbb36678d1070ba2b3c9",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/bbb36678d1070ba2b3c9fee1e85ed74baa9ca8c97eeba02a331a97ee2f7ee415.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 14"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#69b2074ced47e9b423f7",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/69b2074ced47e9b423f7ca140609afdb5b5b1d260e54763513681f5f4f2c02af.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew Traugutta 30 trening personalny siłownia 6"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#9eca1aff78295bc96ee2",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/9eca1aff78295bc96ee23c8785494def170fc103656abd870cc95599769a6d13.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew 7"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#90705bb0833ed7f66495",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/90705bb0833ed7f6649575a76c238202e7e90fbeef1eef83e7939918d278d596.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 23"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#2643f9ce991dc93f11d9",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/2643f9ce991dc93f11d96c1ea46fc1d13df2ae22458c0ac2989857e9bc1c628b.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 24"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#812ab5d124a420145326",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/812ab5d124a42014532629b6a986e934a3aa14ca6b11cf43433df6c1ccbec865.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 29"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#92f2cb6d284ba3b506d6",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/92f2cb6d284ba3b506d669b9c2e016f223e164d9f23b50fd6612bca025a9fd2a.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 28"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#d027959406e62412bc7d",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/d027959406e62412bc7d79fd7d2eeb6f4fbc96f4a4543f89a3c575315d9d9a5c.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew 0"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#fe8384bef22502a043b0",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/fe8384bef22502a043b073fc6ecd48cfcb81f376d62da273ccf13989b5e76cc8.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 21"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#e42b8d74ab0ccfc987d6",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/e42b8d74ab0ccfc987d66bd6b70c7897fcb641a8033acdf977e0167c5d24e839.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew Traugutta 30 trening personalny siłownia 11"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#69cd1e103cf0b8088823",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/69cd1e103cf0b8088823ab695820d36fe853f38f09f0e1c374c9b677dc187b02.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew Traugutta 30 trening personalny siłownia 8"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#39d8da4a98d669b8b731",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/39d8da4a98d669b8b73165e46a612fc99d07c1ee20159b05cfb1d4bfd6cb58d3.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 16"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#e5419789d9bc4d4e24aa",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/e5419789d9bc4d4e24aa578bbee14c86c751524f90c0d7ae2e08e5f08832b25a.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 55"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#3075a5ac4600fa783867",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/3075a5ac4600fa7838677abfc967b9fdedafad1e77b8e2e368eadac5d6a07150.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 99"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#a52c3cb7e4ae43efd8db",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/a52c3cb7e4ae43efd8db22e5fa6af005181b875218826d50431bb96de6c88756.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 9"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#8a87e9719380299cc9f4",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/8a87e9719380299cc9f4709db1a2a7380b5faa564b0a8513907d3233ca56e851.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew Traugutta 30 trening personalny siłownia 13"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#adea0baf46e291c886b3",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/adea0baf46e291c886b30fb7f517df73944c1bace4976011e2e0df786646a0b4.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew ul. Traugutta 30 trening personalny siłownia 13"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#a08e5d85a37a01b2fdeb",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/a08e5d85a37a01b2fdebba4489cdaec842d9d379976f39b268d251ff679e5710.jpg",
+            "alt": "Fitness Klub Active Fit Pleszew ul. Traugutta 30 trening personalny siłownia 11"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fitness-klub-active-fit#3c208a4a9ad49320e6a0",
+            "data": {
+                "category": "Fitness Klub \"Active Fit\""
+            },
+            "image": "media/3c208a4a9ad49320e6a0780c318a3b2284c1d757fed9418ade9829579e7bed61.jpg",
+            "alt": "Fitness Klub siłownia Active Fit Pleszew Traugutta 30 11"
+        },
+        {
+            "kind": "gallery_category",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci",
+            "data": {
+                "name": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci",
+                "short_description": null,
+                "is_published": true
+            }
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#8a058611d4ae9d15b34c",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/8a058611d4ae9d15b34c84db03f5dbda66e3d9945025832955644822e20751b3.jpg",
+            "alt": "fizjoterapia terapia ruchem indywidualne treningi gimnastyka korekcyjna 3"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#52dcd7c34dc7e603e8f6",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/52dcd7c34dc7e603e8f6f25255488bf24c0034a0d97247cea22eb4395bf84058.jpg",
+            "alt": "fizjoterapia terapia ruchem indywidualne treningi korekcyjna"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#4dfd1f0204d551652daf",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/4dfd1f0204d551652dafe648411617e09dc9880584d0f0787cfde78c7db1e18a.jpg",
+            "alt": "fizjoterapia terapia ruchem indywidualne treningi gimnastyka korekcyjna 2"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#a71aa7bac172a0e15a49",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/a71aa7bac172a0e15a49a98f3a729daf03d0cdc6f06ef53ec864ac31c5753936.jpg",
+            "alt": "fizjoterapia terapia ruchem indywidualne treningi usprawnianie"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#c48c112195d0c9409c72",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/c48c112195d0c9409c72e63c28770ab56249b66454f5a820e4cafd9f156718b4.jpg",
+            "alt": "fizjoterapia terapia ruchem indywidualne treningi gimnastyka korekcyjna"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#df96283f2ab90f6b9a00",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/df96283f2ab90f6b9a00ce2dc3173c8461212b05475789de5b2045bd90e7358c.png",
+            "alt": "Medyczna terapia światłem led CELLUMA"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#3688432e4c205754c79c",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/3688432e4c205754c79c3bf43ab8ba0a66d1c771fb2c4461995da9d02e77eb8d.jpeg",
+            "alt": "Medyczna terapia światłem led CELLUMA efekty"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#9f694c28ff8c730eca08",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/9f694c28ff8c730eca0877a4646b36ff56d40b9f7989bdec31b77a82560c7674.jpg",
+            "alt": "Protokoły stosowania lampy led CELLUMA"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#967934f7674c3eb74b4b",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/967934f7674c3eb74b4b8abc3472c8413b7b900e5bab11e6d736f5abe0b6213b.jpg",
+            "alt": "Gabinet Fizjoterapii Magdalena Nawrocka"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/fizjoterapia-manualna-i-ruchowa-dla-doroslych-oraz-dzieci#368dbea8de99709c6a46",
+            "data": {
+                "category": "Fizjoterapia manualna i ruchowa dla dorosłych oraz dzieci"
+            },
+            "image": "media/368dbea8de99709c6a465591d23598c804a1b99ac5f0374cdc90014292322aee.jpeg",
+            "alt": "Fizjoestetyka TECAR RF"
+        },
+        {
+            "kind": "gallery_category",
+            "source": "https://www.activefit.pl/galeria/dermomasaz-tzw-cellulogia-w-naszym-fit-fizjo",
+            "data": {
+                "name": "Dermomasaż - tzw. cellulogia w naszym Fit & Fizjo",
+                "short_description": null,
+                "is_published": true
+            }
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/dermomasaz-tzw-cellulogia-w-naszym-fit-fizjo#e9b107b1569c638adc67",
+            "data": {
+                "category": "Dermomasaż - tzw. cellulogia w naszym Fit & Fizjo"
+            },
+            "image": "media/e9b107b1569c638adc67fb8dd302ea831f388baf66baa42b4b816d5b9671443f.jpg",
+            "alt": "Dermomasaż  cellulogia Pleszew Traugutta 30 Fizjo 4"
+        },
+        {
+            "kind": "gallery_image",
+            "source": "https://www.activefit.pl/galeria/dermomasaz-tzw-cellulogia-w-naszym-fit-fizjo#8c8a44d223c8577480f5",
+            "data": {
+                "category": "Dermomasaż - tzw. cellulogia w naszym Fit & Fizjo"
+            },
+            "image": "media/8c8a44d223c8577480f599cef0c293352f8e24fceba4d029b7f074b285c30d60.jpg",
+            "alt": "Dermomasaż  cellulogia Pleszew Traugutta 30 Fizjo 3"
+        }
+    ]
+}

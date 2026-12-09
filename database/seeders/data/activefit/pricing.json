@@ -1,0 +1,359 @@
+{
+    "source": "https://www.activefit.pl/",
+    "entries": [
+        {
+            "kind": "category",
+            "source": "https://www.activefit.pl/cennik#category-0",
+            "data": {
+                "name": "Siłownia karnety",
+                "sort_order": 0
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-2",
+            "data": {
+                "name": "Miesięczny całodzienny do 22.00",
+                "price": "165",
+                "category_name": "Siłownia karnety",
+                "sort_order": 1,
+                "kind": "time",
+                "duration_months": 1,
+                "included_entries": null,
+                "description": null
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-3",
+            "data": {
+                "name": "Miesięczny dzienny do 16.00",
+                "price": "145",
+                "category_name": "Siłownia karnety",
+                "sort_order": 2,
+                "kind": "time",
+                "duration_months": 1,
+                "included_entries": null,
+                "description": null
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-4",
+            "data": {
+                "name": "Miesięczny ulgowy (za okazaniem legitymacji)",
+                "price": "145",
+                "category_name": "Siłownia karnety",
+                "sort_order": 3,
+                "kind": "time",
+                "duration_months": 1,
+                "included_entries": null,
+                "description": null
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-5",
+            "data": {
+                "name": "8 treningów",
+                "price": "165",
+                "category_name": "Siłownia karnety",
+                "sort_order": 4,
+                "kind": "entries",
+                "duration_months": 2,
+                "included_entries": 8,
+                "description": null
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-6",
+            "data": {
+                "name": "4 treningi",
+                "price": "120",
+                "category_name": "Siłownia karnety",
+                "sort_order": 5,
+                "kind": "entries",
+                "duration_months": 1,
+                "included_entries": 4,
+                "description": null
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-7",
+            "data": {
+                "name": "Miesięczny dla posiadaczy karty PPL 60+",
+                "price": "120",
+                "category_name": "Siłownia karnety",
+                "sort_order": 6,
+                "kind": "time",
+                "duration_months": 1,
+                "included_entries": null,
+                "description": null
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-8",
+            "data": {
+                "name": "Miesięczny dla posiadaczy karty PPL 3+",
+                "price": "120",
+                "category_name": "Siłownia karnety",
+                "sort_order": 7,
+                "kind": "time",
+                "duration_months": 1,
+                "included_entries": null,
+                "description": null
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-9",
+            "data": {
+                "name": "Wejście normalne",
+                "price": "45",
+                "category_name": "Siłownia karnety",
+                "sort_order": 8,
+                "kind": "entries",
+                "duration_months": null,
+                "included_entries": 1,
+                "description": null
+            }
+        },
+        {
+            "kind": "plan",
+            "source": "https://www.activefit.pl/cennik#item-10",
+            "data": {
+                "name": "Wejście ulgowe",
+                "price": "35",
+                "category_name": "Siłownia karnety",
+                "sort_order": 9,
+                "kind": "entries",
+                "duration_months": null,
+                "included_entries": 1,
+                "description": null
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-11",
+            "data": {
+                "name": "POMIAR SKŁADU CIAŁA",
+                "price": "45",
+                "category_name": "Siłownia karnety",
+                "sort_order": 10
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-12",
+            "data": {
+                "name": "Plan treningowy",
+                "price": "145",
+                "category_name": "Siłownia karnety",
+                "sort_order": 11
+            }
+        },
+        {
+            "kind": "category",
+            "source": "https://www.activefit.pl/cennik#category-12",
+            "data": {
+                "name": "Nordic walking",
+                "sort_order": 12
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-14",
+            "data": {
+                "name": "Wypożyczenie kijków",
+                "price": "20",
+                "category_name": "Nordic walking",
+                "sort_order": 13
+            }
+        },
+        {
+            "kind": "category",
+            "source": "https://www.activefit.pl/cennik#category-14",
+            "data": {
+                "name": "Treningi indywidualne / fizjoterapia",
+                "sort_order": 14
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-16",
+            "data": {
+                "name": "1 trening",
+                "price": "120",
+                "category_name": "Treningi indywidualne / fizjoterapia",
+                "sort_order": 15
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-17",
+            "data": {
+                "name": "4 treningi gratis: pomiar składu ciała",
+                "price": "420",
+                "category_name": "Treningi indywidualne / fizjoterapia",
+                "sort_order": 16
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-18",
+            "data": {
+                "name": "8 treningów gratis: pomiar składu ciała",
+                "price": "720",
+                "category_name": "Treningi indywidualne / fizjoterapia",
+                "sort_order": 17
+            }
+        },
+        {
+            "kind": "category",
+            "source": "https://www.activefit.pl/cennik#category-18",
+            "data": {
+                "name": "Fizjoterapia dzieci",
+                "sort_order": 18
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-20",
+            "data": {
+                "name": "Konsultacja",
+                "price": "120",
+                "category_name": "Fizjoterapia dzieci",
+                "sort_order": 19
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-21",
+            "data": {
+                "name": "gimnastyka korekcyjna 1 dziecko",
+                "price": "90",
+                "category_name": "Fizjoterapia dzieci",
+                "sort_order": 20
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-22",
+            "data": {
+                "name": "gimnastyka korekcyjna 2 dzieci i więcej - każde po",
+                "price": "60",
+                "category_name": "Fizjoterapia dzieci",
+                "sort_order": 21
+            }
+        },
+        {
+            "kind": "category",
+            "source": "https://www.activefit.pl/cennik#category-22",
+            "data": {
+                "name": "Usługa fizjoterapeutyczna / tecar terapia",
+                "sort_order": 22
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-24",
+            "data": {
+                "name": "pół godz.",
+                "price": "110",
+                "category_name": "Usługa fizjoterapeutyczna / tecar terapia",
+                "sort_order": 23
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-25",
+            "data": {
+                "name": "50 minut",
+                "price": "140",
+                "category_name": "Usługa fizjoterapeutyczna / tecar terapia",
+                "sort_order": 24
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-26",
+            "data": {
+                "name": "15 minut",
+                "price": "70",
+                "category_name": "Usługa fizjoterapeutyczna / tecar terapia",
+                "sort_order": 25
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-27",
+            "data": {
+                "name": "elektroterapia Compex",
+                "price": "50",
+                "category_name": "Usługa fizjoterapeutyczna / tecar terapia",
+                "sort_order": 26
+            }
+        },
+        {
+            "kind": "category",
+            "source": "https://www.activefit.pl/cennik#category-27",
+            "data": {
+                "name": "Dermomasaż",
+                "sort_order": 27
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-29",
+            "data": {
+                "name": "10 minut",
+                "price": "50",
+                "category_name": "Dermomasaż",
+                "sort_order": 28
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-30",
+            "data": {
+                "name": "20 minut",
+                "price": "80",
+                "category_name": "Dermomasaż",
+                "sort_order": 29
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-31",
+            "data": {
+                "name": "30 minut",
+                "price": "100",
+                "category_name": "Dermomasaż",
+                "sort_order": 30
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-32",
+            "data": {
+                "name": "Osteopatia estetyczna twarzy - masaż transbukalny",
+                "price": "190",
+                "category_name": "Dermomasaż",
+                "sort_order": 31
+            }
+        },
+        {
+            "kind": "service",
+            "source": "https://www.activefit.pl/cennik#item-33",
+            "data": {
+                "name": "Kinesiotaping",
+                "price": "50",
+                "category_name": "Dermomasaż",
+                "sort_order": 32
+            }
+        }
+    ]
+}
