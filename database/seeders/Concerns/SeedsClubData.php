@@ -18,10 +18,6 @@ trait SeedsClubData
 
     private function seedClubBundle(string $bundle): void
     {
-        if (! app()->environment(['local', 'testing'])) {
-            throw new RuntimeException('Club content seeders are restricted to local/testing environments.');
-        }
-
         $admins = User::query()->where('role', UserRole::Admin)->whereNull('suspended_at')->whereNotNull('email_verified_at');
         $email = config('bootstrap.admin.email');
         $actor = (clone $admins)->where('bootstrap_key', 'initial-admin')->first();

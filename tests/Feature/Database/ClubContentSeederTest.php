@@ -21,6 +21,7 @@ use App\Models\User;
 use Database\Seeders\ClubContentSeeder;
 use Database\Seeders\ClubPriceListSeeder;
 use Database\Seeders\ClubWebsiteSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -147,14 +148,52 @@ test('existing contact hours and published regulation are preserved on the first
         ->and($regulation->fresh()->published_at)->not->toBeNull();
 });
 
-test('club seeds reject production before writing anything', function () {
+test('default production seeding installs the full content and is repeatable without changing accounts or orders', function () {
+    $customer = User::factory()->create();
+    $users = User::orderBy('id')->get()->map(fn ($user) => $user->getRawOriginal())->all();
+    $order = Order::factory()->create(['purchaser_user_id' => $customer->id]);
+    $beforeOrder = $order->refresh()->getRawOriginal();
     app()->instance('env', 'production');
     try {
-        expect(fn () => app(ClubContentSeeder::class)->run())->toThrow(RuntimeException::class, 'restricted to local/testing');
+        $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+        $auditCount = AuditLog::count();
+        $files = Storage::disk('local')->allFiles('cms');
+        $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+        expect(OfferTile::count())->toBe(10)
+            ->and(HeroSlide::count())->toBe(5)
+            ->and(NewsPost::count())->toBe(53)
+            ->and(RegulationVersion::count())->toBe(6)
+            ->and(GalleryImage::count())->toBe(40)
+            ->and(PriceListService::count())->toBe(18)
+            ->and(MembershipPlan::count())->toBe(10)
+            ->and(AuditLog::count())->toBe($auditCount)
+            ->and(Storage::disk('local')->allFiles('cms'))->toBe($files)
+            ->and(User::orderBy('id')->get()->map(fn ($user) => $user->getRawOriginal())->all())->toEqual($users)
+            ->and($order->fresh()->getRawOriginal())->toEqual($beforeOrder);
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
+        Notification::assertNothingSent();
+        Queue::assertNothingPushed();
+        Http::assertNothingSent();
     } finally {
         app()->instance('env', 'testing');
     }
-    expect(OfferTile::count())->toBe(0)->and(MembershipPlan::count())->toBe(0)->and(MediaAsset::count())->toBe(0);
+});
+
+test('explicit content seeder also works in production', function () {
+    app()->instance('env', 'production');
+    try {
+        $this->artisan('db:seed', ['--class' => ClubContentSeeder::class, '--force' => true])->assertSuccessful();
+        expect(OfferTile::count())->toBe(10)->and(GalleryImage::count())->toBe(40)->and(MembershipPlan::count())->toBe(9);
+    } finally {
+        app()->instance('env', 'testing');
+    }
+});
+
+test('default seeding without an eligible administrator fails before any content is written', function () {
+    $this->admin->delete();
+    expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class, 'Create a verified administrator');
+    expect(OfferTile::count())->toBe(0)->and(MediaAsset::count())->toBe(0)->and(MembershipPlan::count())->toBe(0)->and(User::count())->toBe(0);
 });
 
 test('club seeds refuse missing suspended or unverified administrators', function (string $state) {

@@ -37,7 +37,7 @@ test('timestamps are stored in UTC and business dates use Warsaw including DST',
 ]);
 
 test('default seeding does not create demo accounts', function () {
-    $this->seed(DatabaseSeeder::class);
+    expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class, 'Create a verified administrator');
 
     $this->assertDatabaseCount('users', 0);
 });

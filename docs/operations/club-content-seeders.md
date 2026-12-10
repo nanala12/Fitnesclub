@@ -6,12 +6,24 @@ Dane JSON i oryginalne zdjęcia znajdują się w `database/seeders/data/activefi
 
 ## Uruchomienie
 
-Seedery działają wyłącznie w `local` i `testing`, po wykonaniu migracji. Wymagają aktywnego, zweryfikowanego administratora do audytu. Najpierw wybierają administratora utworzonego przez `AdminUserSeeder`, następnie konto wskazane przez `BOOTSTRAP_ADMIN_EMAIL`; przy braku tych wskazań dopuszczają jedyne aktywne, zweryfikowane konto administratora. Nie tworzą nowych użytkowników ani haseł.
+Seedery działają również na produkcji, po wykonaniu migracji. Standardowe `php artisan db:seed` uruchamia pełny zestaw przez `DatabaseSeeder`. Laravel wymaga potwierdzenia na produkcji; przy świadomym uruchomieniu z terminala użyj `--force`. Nie trzeba zmieniać `APP_ENV`. Wymagają aktywnego, zweryfikowanego administratora do audytu. Najpierw wybierają administratora utworzonego przez `AdminUserSeeder`, następnie konto wskazane przez `BOOTSTRAP_ADMIN_EMAIL`; przy braku tych wskazań dopuszczają jedyne aktywne, zweryfikowane konto administratora. Nie tworzą nowych użytkowników ani haseł.
 
-Wszystkie treści i cennik:
+Wszystkie treści i cennik na hostingu PHP, z katalogu aplikacji po wgraniu aktualnego kodu:
 
 ```bash
-docker compose exec app php artisan db:seed --class=ClubContentSeeder
+php artisan db:seed --force
+```
+
+Można też jawnie wskazać zestaw:
+
+```bash
+php artisan db:seed --class=ClubContentSeeder --force
+```
+
+Lokalnie z Docker Compose:
+
+```bash
+docker compose run --rm --no-deps app php artisan db:seed
 ```
 
 Osobne zakresy:
@@ -24,7 +36,7 @@ docker compose exec app php artisan db:seed --class=ClubGallerySeeder
 docker compose exec app php artisan db:seed --class=ClubPriceListSeeder
 ```
 
-`ClubWebsiteSeeder` obejmuje oferty, karuzelę, kontakt, aktualności i regulaminy; `ClubContentSeeder` dodatkowo cennik i galerię. Domyślny `DatabaseSeeder` pozostaje pusty; dane klubu są świadomym wyborem operatora. Nie uruchamiać `migrate:fresh` na istniejącej bazie w celu dodania tych treści.
+`ClubWebsiteSeeder` obejmuje oferty, karuzelę, kontakt, aktualności i regulaminy; `ClubContentSeeder` dodatkowo cennik i galerię. Domyślny `DatabaseSeeder` uruchamia `ClubContentSeeder`. Nie tworzy administratora ani kont demonstracyjnych; początkowego administratora nadal tworzy wyłącznie jawny `AdminUserSeeder`. Nie uruchamiać `migrate:fresh` na istniejącej bazie w celu dodania tych treści.
 
 ## Dane
 
@@ -48,4 +60,4 @@ Seedery nie tworzą zamówień, płatności, karnetów klientów ani dokumentów
 
 ## Testy
 
-`tests/Feature/Database/ClubContentSeederTest.php` obejmuje zawartość pakietów, własność i pliki mediów, powtórzenie pełnego zestawu wraz z galerią, zachowanie ręcznych zmian i snapshotów, ochronę istniejących kontaktów i regulaminów, wybór administratora oraz odmowę działania na produkcji i przy równoległym seedowaniu. Testy używają odizolowanej bazy i testowego magazynu; żądania sieciowe oraz wysyłka są blokowane.
+`tests/Feature/Database/ClubContentSeederTest.php` obejmuje zawartość pakietów, własność i pliki mediów, powtórzenie pełnego zestawu wraz z galerią, zachowanie ręcznych zmian i snapshotów, ochronę istniejących kontaktów i regulaminów, wybór administratora, standardowe i jawne uruchomienie w trybie produkcyjnym oraz odmowę pracy przy równoległym seedowaniu lub bez uprawnionego administratora. Testy używają odizolowanej bazy i testowego magazynu; żądania sieciowe oraz wysyłka są blokowane.

@@ -48,7 +48,7 @@ Polecenie `php` w PATH musi wskazywać PHP 8.4 lub nowszy zgodny z lockfile. W o
 
 ## Lokalna baza i dane demonstracyjne
 
-`composer setup` tworzy schemat bez przykładowych kont. Domyślny `DatabaseSeeder` nie tworzy danych demonstracyjnych. Aby dodać lokalnego użytkownika:
+`composer setup` tworzy schemat bez przykładowych kont. Domyślny `DatabaseSeeder` nie tworzy kont demonstracyjnych ani administratora. Po utworzeniu aktywnego, zweryfikowanego administratora uruchamia treści klubu i cennik przez `ClubContentSeeder`; instrukcja: [seedery treści klubu](docs/operations/club-content-seeders.md). Aby dodać lokalnego użytkownika:
 
 ```bash
 docker compose run --rm app php artisan db:seed --class=LocalDatabaseSeeder

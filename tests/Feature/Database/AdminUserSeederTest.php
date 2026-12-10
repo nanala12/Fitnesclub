@@ -106,6 +106,6 @@ test('public mass assignment cannot claim a bootstrap marker', function () {
 });
 
 test('default seeding never implicitly bootstraps an administrator', function () {
-    $this->seed(DatabaseSeeder::class);
+    expect(fn () => $this->seed(DatabaseSeeder::class))->toThrow(RuntimeException::class, 'Create a verified administrator');
     $this->assertDatabaseCount('users', 0);
 });
