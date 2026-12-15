@@ -23,7 +23,7 @@ defineProps<{
 <template>
     <PublicSeo
         title="ActiveFit — ruch w Twoim rytmie"
-        description="Poznaj ofertę ActiveFit, sprawdź aktualności, grafik i informacje o klubie."
+        description="Poznaj ofertę ActiveFit, sprawdź grafik zajęć i zajrzyj do kroniki klubu."
         :canonical="home.url()"
     />
     <HeroCarousel :slides="slides" />
@@ -103,12 +103,12 @@ defineProps<{
                     id="news-title"
                     class="text-3xl font-extrabold tracking-tight"
                 >
-                    Co u nas słychać?
+                    Kronika klubu
                 </h2>
                 <Link
                     :href="newsIndex()"
                     class="inline-flex min-h-11 items-center font-bold text-primary"
-                    >Wszystkie aktualności →</Link
+                    >Zobacz całą kronikę →</Link
                 >
             </div>
             <NewsCards :posts="news" full-width />

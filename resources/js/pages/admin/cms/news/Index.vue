@@ -9,6 +9,7 @@ import FeedbackMessage from '@/components/shared/FeedbackMessage.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import Pagination from '@/components/shared/Pagination.vue';
 import { Button } from '@/components/ui/button';
+import { formatInstant } from '@/lib/datePresentation';
 import type { AdminNewsPost } from '@/types/news';
 import type { PaginationLink, SharedPageProps } from '@/types';
 
@@ -38,13 +39,8 @@ const labels = {
     scheduled: 'Zaplanowana',
     published: 'Opublikowana',
 };
-function date(value: string) {
-    return new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: page.props.businessTimezone,
-    }).format(new Date(value));
-}
+const date = (value: string) =>
+    formatInstant(value, 'minutes', page.props.businessTimezone);
 function visibility(post: AdminNewsPost) {
     form.clearErrors();
     form.revision = post.revision;
@@ -69,19 +65,18 @@ function remove() {
 }
 </script>
 <template>
-    <Head title="Aktualności" />
+    <Head title="Kronika klubu" />
     <div class="space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
-                <h1 class="font-heading text-3xl sm:text-4xl">Aktualności</h1>
+                <h1 class="font-heading text-3xl sm:text-4xl">Kronika klubu</h1>
                 <p class="mt-2 text-sm text-muted-foreground">
-                    Pisz wiadomości z klubu, dodawaj zdjęcia i zarządzaj
-                    publikacją.
+                    Zarządzaj wpisami i zdjęciami z minionych wydarzeń w klubie.
                 </p>
             </div>
             <Button as-child
                 ><Link :href="NewsPostController.create()"
-                    >Dodaj aktualność</Link
+                    >Dodaj wpis</Link
                 ></Button
             >
         </div>
@@ -99,7 +94,7 @@ function remove() {
         >
         <EmptyState
             v-if="posts.total === 0"
-            title="Nie ma jeszcze aktualności"
+            title="Brak wpisów w kronice"
             description="Dodaj pierwszy wpis. Domyślnie pozostanie ukryty."
         />
         <div v-else class="space-y-4" :aria-busy="form.processing">
@@ -180,9 +175,9 @@ function remove() {
         </div>
         <ConfirmDialog
             v-model:open="confirmOpen"
-            title="Usunąć aktualność?"
+            title="Usunąć wpis?"
             :description="`Wpis „${selected?.title ?? ''}” i jego zdjęcie zostaną usunięte. Tej operacji nie można cofnąć.`"
-            confirm-label="Usuń aktualność"
+            confirm-label="Usuń wpis"
             destructive
             :processing="form.processing"
             :error="feedback"

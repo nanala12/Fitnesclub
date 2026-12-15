@@ -22,7 +22,10 @@ class MembershipPlanController extends Controller
         $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
 
         return Inertia::render('admin/plans/Index', [
-            'plans' => MembershipPlan::query()->withExists(['orders', 'memberships'])->orderBy('sort_order')->orderBy('id')->paginate(20)->through(fn (MembershipPlan $plan): array => $this->present($plan)),
+            'plans' => MembershipPlan::query()->with('priceCategory:key,name')->withExists(['orders', 'memberships'])
+                ->orderBy('sort_order')->orderBy('id')->paginate(20)->through(fn (MembershipPlan $plan): array => [
+                    ...$this->present($plan), 'categoryLabel' => $plan->priceCategory?->name,
+                ]),
             'featuredCount' => MembershipPlan::query()->where('is_featured', true)->count(),
         ]);
     }

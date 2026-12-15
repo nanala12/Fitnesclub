@@ -7,8 +7,7 @@ up:
 	@echo "Aplikacja uruchomiona. Domyślny adres: http://localhost:8000"
 
 down:
-	
-	
+	docker compose down
 
 restart:
 	docker compose restart app

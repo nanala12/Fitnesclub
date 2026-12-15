@@ -225,12 +225,12 @@ class PublicSiteContent
         [$title,$description,$path] = match ($page) {
             'offer' => ['Oferta', 'Poznaj formy aktywności dostępne w ActiveFit.', '/oferta'],
             'pricing' => ['Cennik', 'Informacje o aktualnej ofercie i cenach karnetów ActiveFit.', '/cennik'],
-            'news' => ['Aktualności', 'Informacje i wydarzenia z życia klubu ActiveFit.', '/aktualnosci'],
+            'news' => ['Kronika klubu', 'Wspomnienia i relacje z minionych wydarzeń w ActiveFit.', '/aktualnosci'],
             'gallery' => ['Galeria', 'Zobacz opublikowane zdjęcia klubu ActiveFit.', '/galeria'],
             'contact' => ['Kontakt', 'Dane kontaktowe, lokalizacja i godziny otwarcia ActiveFit.', '/kontakt'],
             'schedule' => ['Grafik zajęć', 'Sprawdź opublikowany tygodniowy grafik zajęć ActiveFit.', '/grafik'],
             'regulations' => ['Regulamin', 'Aktualny opublikowany regulamin klubu ActiveFit.', '/regulamin'],
-            default => ['ActiveFit — ruch w Twoim rytmie', 'Poznaj ofertę ActiveFit, sprawdź aktualności, grafik i informacje o klubie.', '/'],
+            default => ['ActiveFit — ruch w Twoim rytmie', 'Poznaj ofertę ActiveFit, sprawdź grafik zajęć i zajrzyj do kroniki klubu.', '/'],
         };
 
         return ['title' => $title, 'description' => $description, 'canonical' => rtrim(config('app.url'), '/').$path];

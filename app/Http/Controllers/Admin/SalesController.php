@@ -36,10 +36,17 @@ class SalesController extends Controller
             ->orderByDesc('ordered_at')->orderByDesc('id')->paginate(20)->appends($filters);
 
         return $this->page($request, 'admin/sales/Index', ['filters' => $filters, 'search' => $search,
-            'orders' => $orders->through(fn (Order $order): array => [...$this->purchase($order, $summary),
-                'holderName' => $order->holder_first_name.' '.$order->holder_last_name,
-                'purchaserName' => $order->getAttribute('purchaser_first_name').' '.$order->getAttribute('purchaser_last_name'),
-            ]),
+            'orders' => $orders->through(function (Order $order) use ($summary): array {
+                $purchase = $this->purchase($order, $summary);
+
+                return [...$purchase,
+                    'holderName' => $order->holder_first_name.' '.$order->holder_last_name,
+                    'purchaserName' => $order->getAttribute('purchaser_first_name').' '.$order->getAttribute('purchaser_last_name'),
+                    'activationUrl' => $summary->canActivate($order->membership, $purchase['state'])
+                        ? route('staff.memberships.show', ['reference' => $order->public_reference, 'open_activation' => 1], absolute: false)
+                        : null,
+                ];
+            }),
         ]);
     }
 

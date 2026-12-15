@@ -4,6 +4,7 @@ import AuditLogController from '@/actions/App/Http/Controllers/Admin/AuditLogCon
 import EmptyState from '@/components/shared/EmptyState.vue';
 import Pagination from '@/components/shared/Pagination.vue';
 import { show as sale } from '@/routes/admin/sales';
+import { formatInstant } from '@/lib/datePresentation';
 import type { AuthenticatedPageProps, PaginationLink } from '@/types';
 
 defineProps<{
@@ -35,13 +36,8 @@ defineOptions({
     },
 });
 const page = usePage<AuthenticatedPageProps>();
-function date(instant: string) {
-    return new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'medium',
-        timeStyle: 'medium',
-        timeZone: page.props.businessTimezone,
-    }).format(new Date(instant));
-}
+const date = (value: string) =>
+    formatInstant(value, 'seconds', page.props.businessTimezone);
 </script>
 <template>
     <Head title="Historia zmian" />

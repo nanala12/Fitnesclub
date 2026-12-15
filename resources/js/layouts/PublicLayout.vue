@@ -42,7 +42,7 @@ const props = withDefaults(
             { title: 'Oferta', href: offer() },
             { title: 'Cennik', href: pricing() },
             { title: 'Grafik', href: schedule() },
-            { title: 'Aktualności', href: news() },
+            { title: 'Kronika klubu', href: news() },
             { title: 'Galeria', href: gallery() },
             { title: 'Regulamin', href: regulations() },
             { title: 'Kontakt', href: contact() },

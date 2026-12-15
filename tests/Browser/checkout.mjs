@@ -381,17 +381,46 @@ try {
     await until(`!!document.querySelector('form')`);
     await evaluate(`fetch('/__checkout_test/login-admin', { method: 'POST' })`);
     await navigate('/admin/cennik');
-    await until(`!!document.getElementById('categories-title')`);
+    await until(`!!document.getElementById('kategorie-title')`);
     assert.equal(
         await evaluate(`(() => {
-        const category = Array.from(document.querySelectorAll('section[aria-labelledby="categories-title"] article')).find(item => item.querySelector('h3').textContent.trim() === 'Zabiegi');
+        const category = Array.from(document.querySelectorAll('section[aria-labelledby="kategorie-title"] article')).find(item => item.querySelector('h3').textContent.trim() === 'Zabiegi');
         const button = Array.from(category.querySelectorAll('button')).find(item => item.textContent.trim() === 'Usuń');
-        return button.disabled && category.textContent.includes('Przypisane karnety: 1') && category.textContent.includes('Widoczne w cenniku: 0')
+        return button.disabled && category.textContent.includes('1 karnet · 1 usługa · Wszystkie ukryte')
             && category.textContent.includes('Ukryte karnety i usługi') && !!category.querySelector('a[href*="/admin/karnety"]');
     })()`),
         true,
         'Hidden assignments must be explained before attempting category deletion',
     );
+    const catalogNav = 'nav[aria-label="Sekcje cennika"]';
+    for (const [label, heading, action] of [
+        ['Usługi', 'uslugi-title', 'Dodaj usługę'],
+        ['Karnety', 'karnety-title', 'Dodaj plan karnetu'],
+        ['Kategorie', 'kategorie-title', 'Dodaj kategorię'],
+    ]) {
+        await evaluate(
+            `Array.from(document.querySelectorAll(${JSON.stringify(catalogNav + ' a')})).find(link => link.textContent.trim() === ${JSON.stringify(label)}).click()`,
+        );
+        await until(`!!document.getElementById(${JSON.stringify(heading)})`);
+        assert.equal(
+            await evaluate(
+                `document.querySelector(${JSON.stringify(catalogNav + ' [aria-current="page"]')}).textContent.trim()`,
+            ),
+            label,
+        );
+        assert.equal(
+            await evaluate(
+                `document.querySelector('aside a[aria-current="page"]').textContent.trim()`,
+            ),
+            'Cennik',
+        );
+        assert.equal(
+            await evaluate(
+                `Array.from(document.querySelectorAll('main a')).some(link => link.textContent.trim() === ${JSON.stringify(action)})`,
+            ),
+            true,
+        );
+    }
     await navigate('/admin');
     await until(`!!document.querySelector('[data-metric="active"]')`);
     // Grouped administrator menu preserves all destinations and works with keyboard/mobile.
@@ -403,7 +432,7 @@ try {
         await evaluate(
             `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
         ),
-        19,
+        18,
     );
     assert.equal(
         await evaluate(
@@ -966,14 +995,34 @@ try {
     assert.equal((await state()).latestMembership.startsOn, null);
     await pageButton('Aktywuj karnet');
     await until(`!!document.querySelector('[role="dialog"] #activation-date')`);
-    const customActivationDate = await evaluate(`(() => {
+    const initialActivationDate = await evaluate(
+        `document.getElementById('activation-date').value`,
+    );
+    assert.match(initialActivationDate, /^\d{2}\.\d{2}\.\d{4}$/);
+    const enterActivationDate = (date) =>
+        evaluate(`(() => {
         const field = document.getElementById('activation-date');
-        const date = new Date(field.value + 'T12:00:00Z');
-        date.setUTCDate(date.getUTCDate() - 1);
-        field.value = date.toISOString().slice(0, 10);
+        field.value = ${JSON.stringify(date)};
         field.dispatchEvent(new Event('input', { bubbles: true }));
-        return field.value;
     })()`);
+    await enterActivationDate('31.02.2026');
+    await dialogButton('Potwierdź aktywację');
+    assert.equal(
+        await evaluate(
+            `document.getElementById('activation-date').validity.valid`,
+        ),
+        false,
+    );
+    assert.equal((await state()).latestMembership.startsOn, null);
+
+    const previousDay = new Date(
+        initialActivationDate.split('.').reverse().join('-') + 'T12:00:00Z',
+    );
+    previousDay.setUTCDate(previousDay.getUTCDate() - 1);
+    const customActivationDate = previousDay.toISOString().slice(0, 10);
+    await enterActivationDate(
+        customActivationDate.split('-').reverse().join('.'),
+    );
     await dialogButton('Potwierdź aktywację');
     await until(`document.body.textContent.includes('Odlicz jedno wejście')`);
     assert.equal(
@@ -1066,6 +1115,24 @@ try {
         0,
     );
     await evaluate(`fetch('/__checkout_test/login-admin', { method: 'POST' })`);
+    await navigate('/admin/sprzedaz');
+    await until(
+        `document.querySelector('h1')?.textContent.includes('Sprzedaż i karnety')`,
+    );
+    const salesActivationLink = 'article a[href$="?open_activation=1"]';
+    await until(
+        `!!document.querySelector(${JSON.stringify(salesActivationLink)})`,
+    );
+    await evaluate(
+        `document.querySelector(${JSON.stringify(salesActivationLink)}).click()`,
+    );
+    await until(`!!document.querySelector('[role="dialog"] #activation-date')`);
+    assert.match(
+        await evaluate(`document.getElementById('activation-date').value`),
+        /^\d{2}\.\d{2}\.\d{4}$/,
+    );
+    await dialogButton('Anuluj');
+    await until(`!document.querySelector('[role="dialog"]')`);
     await navigate('/admin/sprzedaz');
     await until(
         `document.querySelector('h1')?.textContent.includes('Sprzedaż i karnety')`,
@@ -1299,7 +1366,7 @@ try {
         Buffer.from(modernDashboardMobile.data, 'base64'),
     );
     await evaluate(
-        `(() => { for (const [id, value] of [['sales-from', '2000-01-01'], ['sales-to', '2000-01-02']]) { const input = document.getElementById(id); input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); } })()`,
+        `(() => { for (const [id, value] of [['sales-from', '01.01.2000'], ['sales-to', '02.01.2000']]) { const input = document.getElementById(id); input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); } })()`,
     );
     await evaluate(`document.querySelector('button[type="submit"]').click()`);
     await until(
@@ -1440,7 +1507,7 @@ try {
         await evaluate(
             `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
         ),
-        19,
+        18,
     );
     assert.equal(
         await evaluate(
@@ -1454,7 +1521,7 @@ try {
     for (const item of administratorMenu) {
         await navigate(item.path);
         await until(
-            `location.pathname === ${JSON.stringify(item.path)} && document.querySelectorAll('nav[aria-label="Menu panelu"] a').length === 19`,
+            `location.pathname === ${JSON.stringify(item.path)} && document.querySelectorAll('nav[aria-label="Menu panelu"] a').length === 18`,
         );
         assert.deepEqual(
             await evaluate(
@@ -1478,7 +1545,7 @@ try {
             await evaluate(
                 `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
             ),
-            19,
+            18,
         );
     }
     await call('Emulation.setDeviceMetricsOverride', {
@@ -1497,7 +1564,7 @@ try {
         await evaluate(
             `document.querySelectorAll('[role="dialog"] nav a').length`,
         ),
-        19,
+        18,
     );
     await call('Input.dispatchKeyEvent', {
         type: 'keyDown',

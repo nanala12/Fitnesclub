@@ -1,3 +1,4 @@
+import { formatInstant } from '@/lib/datePresentation';
 import type { CheckoutOrder } from '@/types/checkout';
 
 export const orderTitles: Record<CheckoutOrder['state'], string> = {
@@ -19,15 +20,5 @@ export const paymentMethods = {
     cash: 'Gotówka',
     card: 'Karta w recepcji',
 };
-export const orderDate = (value: string) =>
-    new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Europe/Warsaw',
-        hourCycle: 'h23',
-    }).format(new Date(value));
-export const businessDate = (value: string) =>
-    new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'long',
-        timeZone: 'Europe/Warsaw',
-    }).format(new Date(value + 'T12:00:00Z'));
+export const orderDate = (value: string) => formatInstant(value, 'minutes');
+export { formatLocalDate as businessDate } from '@/lib/datePresentation';

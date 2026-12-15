@@ -28,7 +28,9 @@ function directServiceData(array $overrides = []): array
 }
 
 test('pricing administration has only categories and services and group routes are removed', function () {
-    $this->actingAs($this->admin)->get(route('admin.pricing.index'))->assertInertia(fn (Assert $page) => $page->component('admin/pricing/Index')->has('categories.data', 5)->where('services.total', 0)->missing('groups'));
+    $this->actingAs($this->admin)->get(route('admin.pricing.index'))->assertInertia(fn (Assert $page) => $page->component('admin/pricing/Index')->where('section', 'kategorie')->has('categories.data', 5)->where('services.total', 0)->missing('groups'));
+    $this->get(route('admin.pricing.index', ['sekcja' => 'uslugi']))->assertInertia(fn (Assert $page) => $page->where('section', 'uslugi'));
+    $this->get(route('admin.pricing.index', ['sekcja' => 'inne']))->assertSessionHasErrors('sekcja');
     $this->get(route('admin.pricing.create', 'uslugi'))->assertInertia(fn (Assert $page) => $page->has('categories', 5)->missing('groups'));
     $this->get('/admin/cennik/grupy/nowa')->assertNotFound();
     $this->post('/admin/cennik/grupy', directServiceData())->assertNotFound();
@@ -54,13 +56,13 @@ test('direct service endpoints require active verified administrators', function
 })->with(['guest', 'employee', 'customer', 'suspended', 'unverified']);
 
 test('administrator edits direct category and service price with audit and index redirects', function () {
-    $this->actingAs($this->admin)->post(route('admin.pricing.store', 'uslugi'), directServiceData())->assertRedirect(route('admin.pricing.index'));
+    $this->actingAs($this->admin)->post(route('admin.pricing.store', 'uslugi'), directServiceData())->assertRedirect(route('admin.pricing.index', ['sekcja' => 'uslugi']));
     $service = PriceListService::sole();
-    $this->patch(route('admin.pricing.update', ['type' => 'uslugi', 'item' => $service->id]), directServiceData(['category' => 'care', 'price' => '145,99', 'is_published' => true]))->assertRedirect(route('admin.pricing.index'));
+    $this->patch(route('admin.pricing.update', ['type' => 'uslugi', 'item' => $service->id]), directServiceData(['category' => 'care', 'price' => '145,99', 'is_published' => true]))->assertRedirect(route('admin.pricing.index', ['sekcja' => 'uslugi']));
     expect($service->fresh()->category)->toBe('care')->and($service->fresh()->price_grosz)->toBe(14599)->and($service->fresh()->revision)->toBe(1);
     $audit = AuditLog::where('action', 'price_service.updated')->sole();
     expect($audit->old_values['price_grosz'])->toBe(12050)->and($audit->new_values['price_grosz'])->toBe(14599)->and($audit->actor_user_id)->toBe($this->admin->id);
-    $this->delete(route('admin.pricing.destroy', ['type' => 'uslugi', 'item' => $service->id]), ['revision' => 1])->assertRedirect(route('admin.pricing.index'));
+    $this->delete(route('admin.pricing.destroy', ['type' => 'uslugi', 'item' => $service->id]), ['revision' => 1])->assertRedirect(route('admin.pricing.index', ['sekcja' => 'uslugi']));
     expect(PriceListService::count())->toBe(0);
 });
 
@@ -81,7 +83,7 @@ test('public categories contain plans and services directly in their configured 
     $plan->forceFill(['price_grosz' => 16999])->save();
     $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->where('priceCategories.0.items.1.priceLabel', '169,99 zł')->missing('featuredPlans'));
     $category = PriceListCategory::where('key', 'therapy')->sole();
-    $action->save($this->admin, 'category', $category->id, ['name' => 'Fizjoterapia', 'is_published' => false, 'sort_order' => 0, 'revision' => 0]);
+    $action->save($this->admin, 'category', $category->id, ['name' => 'Fizjoterapia', 'is_published' => false, 'revision' => 0]);
     $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->has('priceCategories', 0)->has('plans', 0)->missing('featuredPlans'));
 });
 
@@ -136,4 +138,41 @@ test('flattening migration preserves prices hidden state and purchased snapshots
     expect(DB::table('price_list_services')->where('id', $serviceId)->value('price_grosz'))->toBe(12999);
     $migration->up();
     expect(PriceListService::findOrFail($serviceId)->price_grosz)->toBe(12999)->and($membership->fresh()->plan_snapshot)->toBe($snapshot);
+});
+
+test('moving tied categories changes public cards and filters and rejects stale moves', function () {
+    PriceListCategory::query()->update(['sort_order' => 0]);
+    $categories = PriceListCategory::orderBy('id')->get();
+    [$first, $second] = $categories->all();
+    foreach ([$first, $second] as $category) {
+        app(ManagePriceList::class)->save($this->admin, 'service', null, directServiceData(['category' => $category->key, 'is_published' => true]));
+    }
+
+    $url = route('admin.pricing.move', $second->id);
+    $this->actingAs($this->admin)->patch($url, ['revision' => 0, 'direction' => 'up'])
+        ->assertRedirect(route('admin.pricing.index', ['category_page' => 1]));
+    $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page
+        ->where('priceCategories.0.id', $second->key)->where('priceCategories.1.id', $first->key)
+        ->where('categories.0.value', $second->key)->where('categories.1.value', $first->key));
+    expect($first->refresh()->revision)->toBe(1)
+        ->and(AuditLog::where('action', 'price_category.updated')->where('actor_user_id', $this->admin->id)->count())->toBeGreaterThanOrEqual(2);
+    $this->patch($url, ['revision' => 0, 'direction' => 'down'])->assertSessionHasErrors('revision');
+    $this->patch($url, ['revision' => 1, 'direction' => 'up'])->assertSessionHasErrors('direction');
+    $this->patch($url, ['revision' => 1, 'direction' => 'down'])->assertRedirect();
+    expect(PriceListCategory::orderBy('sort_order')->pluck('id')->all())->toBe($categories->modelKeys());
+});
+
+test('moving a category across pages follows the new position and requires admin access', function () {
+    for ($i = 1; $i <= 16; $i++) {
+        app(ManagePriceList::class)->save($this->admin, 'category', null, ['name' => "Test $i", 'is_published' => false]);
+    }
+    $category = PriceListCategory::orderBy('sort_order')->orderBy('id')->offset(19)->firstOrFail();
+    $url = route('admin.pricing.move', $category->id);
+    $data = ['revision' => 0, 'direction' => 'down'];
+    $this->actingAs(User::factory()->employee()->create())->patch($url, $data)->assertForbidden();
+    $this->actingAs($this->admin)->patch($url, ['revision' => 0, 'direction' => 'other'])->assertSessionHasErrors('direction');
+    $this->patch($url, $data)->assertRedirect(route('admin.pricing.index', ['category_page' => 2]));
+    $this->get(route('admin.pricing.index', ['category_page' => 2]))->assertInertia(fn (Assert $page) => $page
+        ->where('categories.data.0.id', $category->id)->where('categories.data.0.is_published', false));
+    $this->patch($url, ['revision' => 1, 'direction' => 'down'])->assertSessionHasErrors('direction');
 });

@@ -49,7 +49,7 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 | ID | Wymaganie | Priorytet | Status |
 |---|---|---|---|
 | WEB-001 | Strona główna prezentuje ofertę siłowni i odsyła do cennika/zakupu. | MUST | CONFIRMED |
-| WEB-002 | Publicznie dostępne strony: oferta, cennik, grafik, aktualności, galeria, kontakt i regulamin. | MUST | CONFIRMED |
+| WEB-002 | Publicznie dostępne strony: oferta, cennik, grafik, kronika klubu (archiwum wydarzeń), galeria, kontakt i regulamin. | MUST | CONFIRMED |
 | WEB-003 | Oferta prezentuje edytowalne kafelki usług, np. trening siłowy. | MUST | CONFIRMED |
 | WEB-004 | Strona prezentuje karuzelę slajdów zawierających zdjęcia i opisy. | MUST | CONFIRMED |
 | WEB-005 | Cennik pokazuje tylko plany udostępnione do sprzedaży. | MUST | PROPOSED |
@@ -64,7 +64,7 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 |---|---|---|---|
 | CMS-001 | Administrator edytuje i publikuje regulamin. | MUST | CONFIRMED |
 | CMS-002 | Administrator dodaje, edytuje, ukrywa, sortuje i usuwa zdjęcia galerii. | MUST | CONFIRMED |
-| CMS-003 | Administrator tworzy, edytuje, publikuje i ukrywa aktualności (tytuł, treść, zdjęcie, data publikacji). | MUST | CONFIRMED |
+| CMS-003 | Administrator tworzy, edytuje, publikuje i ukrywa wpisy w kronice klubu (tytuł, treść, zdjęcie, data publikacji). | MUST | CONFIRMED |
 | CMS-004 | Administrator edytuje cennik: ceny i opisy oferowanych planów. | MUST | CONFIRMED |
 | CMS-005 | Administrator edytuje dane kontaktowe oraz godziny otwarcia. | MUST | CONFIRMED |
 | CMS-006 | Administrator zarządza kafelkami oferty: tytuł, opis, zdjęcie, kolejność, widoczność. | MUST | CONFIRMED |
@@ -77,6 +77,8 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 
 **AC-CMS-01** — Given administrator zapisze treść jako ukrytą, When użytkownik odwiedzi stronę, Then element nie jest publicznie widoczny.  
 **AC-CMS-02** — Given plan został kupiony za 155 zł, When administrator zmieni cennik na 169 zł, Then historyczna cena zakupu nadal wynosi 155 zł.  
+
+W panelu administratora pozycja „Cennik” otwiera wspólny widok z sekcjami „Karnety”, „Usługi” i „Kategorie”. Nowa kategoria trafia na koniec listy. Administrator zmienia kolejność kategorii przyciskami „Wyżej” i „Niżej”. Edycja nazwy lub widoczności zachowuje pozycję. Zapis i zmiana widoczności kierują do sekcji edytowanej pozycji. Zakres: CMS-004, CMS-012 i ADM-003.
 **AC-CMS-03** — Given przesłano niepoprawny lub niedozwolony plik graficzny, When system sprawdzi plik, Then odrzuca go z komunikatem i nie publikuje.
 
 ### 3.3 ACC — konta klienta i dane osób
@@ -391,6 +393,8 @@ Widok „Moje karnety” ma zakładki „Obecne” (domyślna) i „Zakończone�
 ## Lista w obsłudze karnetów bez wcześniejszego wyszukiwania — 2026-12-07
 
 Administrator i pracownik widzą w „Obsłudze karnetów” od razu listę zakupów, od najnowszych, po 15 na stronę. Numer telefonu pozostaje opcjonalnym filtrem zapisywanym w sesji; „Pokaż wszystkie” czyści go i wraca na pierwszą stronę. Lista pokazuje posiadacza, plan, status i dostępne daty oraz saldo wejść; operacje płatności, aktywacji i odliczania pozostają w szczegółach właściwego karnetu z potwierdzeniem. Nie tworzymy ogólnodostępnej listy kont ani nie dołączamy dodatkowych danych kontaktowych. Zastępuje to wcześniejszy techniczny wymóg pustej listy przed wyszukiwaniem. Obowiązują dotychczasowe uprawnienia personelu i blokada zawieszonych kont. Zakres: STF-001/002/003/005 i NFR-002.
+
+Na liście „Sprzedaż i karnety” administrator ma przycisk „Aktywuj karnet” przy każdym opłaconym karnecie oczekującym na pierwszą aktywację. Przycisk otwiera szczegóły tego karnetu z oknem wyboru daty i potwierdzenia. Zakres: ADM-004 i ACT-01.
 
 
 ## Klienci klubu — 2026-12-07

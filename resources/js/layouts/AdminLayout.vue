@@ -56,14 +56,10 @@ withDefaults(defineProps<PanelLayoutProps>(), {
                 },
                 { title: 'Obsługa karnetów', href: reception(), icon: Ticket },
                 {
-                    title: 'Karnety i ceny',
+                    title: 'Cennik',
                     href: MembershipPlanController.index(),
                     icon: Tags,
-                },
-                {
-                    title: 'Cennik usług',
-                    href: PriceListController.index(),
-                    icon: LayoutGrid,
+                    activeHrefs: [PriceListController.index()],
                 },
             ],
         },
@@ -82,7 +78,7 @@ withDefaults(defineProps<PanelLayoutProps>(), {
                     icon: Images,
                 },
                 {
-                    title: 'Aktualności',
+                    title: 'Kronika klubu',
                     href: NewsPostController.index(),
                     icon: Newspaper,
                 },

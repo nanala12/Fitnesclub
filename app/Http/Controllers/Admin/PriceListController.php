@@ -11,22 +11,27 @@ use App\Support\PlanPrice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PriceListController extends Controller
 {
+    private const int CATEGORIES_PER_PAGE = 20;
+
     public function index(Request $request): Response
     {
         Gate::authorize('manage', PriceListCategory::class);
-        $request->validate(['page' => ['sometimes', 'integer', 'min:1'], 'category_page' => ['sometimes', 'integer', 'min:1']]);
+        $filters = $request->validate(['page' => ['sometimes', 'integer', 'min:1'], 'category_page' => ['sometimes', 'integer', 'min:1'],
+            'sekcja' => ['sometimes', Rule::in(['kategorie', 'uslugi'])]]);
 
         return Inertia::render('admin/pricing/Index', [
+            'section' => $filters['sekcja'] ?? 'kategorie',
             'categories' => PriceListCategory::query()->withCount(['plans', 'services',
                 'plans as visible_plans_count' => fn ($query) => $query->where('is_active', true)->where('is_public', true),
                 'services as visible_services_count' => fn ($query) => $query->where('is_published', true),
-            ])->orderBy('sort_order')->orderBy('id')->paginate(20, ['*'], 'category_page')->withQueryString()->through(fn (PriceListCategory $item): array => $this->present($item)),
-            'services' => PriceListService::query()->with('priceCategory')->orderBy('sort_order')->orderBy('id')->paginate(20)->withQueryString()->through(fn (PriceListService $item): array => $this->present($item)),
+            ])->orderBy('sort_order')->orderBy('id')->paginate(self::CATEGORIES_PER_PAGE, ['*'], 'category_page')->appends($filters)->through(fn (PriceListCategory $item): array => $this->present($item)),
+            'services' => PriceListService::query()->with('priceCategory')->orderBy('sort_order')->orderBy('id')->paginate(20)->appends($filters)->through(fn (PriceListService $item): array => $this->present($item)),
         ]);
     }
 
@@ -58,12 +63,20 @@ class PriceListController extends Controller
         return $this->save($request, $type, $item, $action);
     }
 
+    public function move(PriceListRequest $request, int $item, ManagePriceList $action): RedirectResponse
+    {
+        $position = $action->moveCategory($request->user(), $item, $request->integer('revision'), $request->validated('direction'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Zmieniono kolejność kategorii.']);
+
+        return $this->indexRedirect('kategorie', ['category_page' => intdiv($position, self::CATEGORIES_PER_PAGE) + 1]);
+    }
+
     public function visibility(PriceListRequest $request, string $type, int $item, ManagePriceList $action): RedirectResponse
     {
         $action->visibility($request->user(), $type === 'kategorie' ? 'category' : 'service', $item, $request->integer('revision'), $request->boolean('is_published'));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Widoczność pozycji cennika została zmieniona.']);
 
-        return to_route('admin.pricing.index', $request->safe()->only(['page', 'category_page']));
+        return $this->indexRedirect($type, $request->safe()->only(['page', 'category_page']));
     }
 
     public function destroy(PriceListRequest $request, string $type, int $item, ManagePriceList $action): RedirectResponse
@@ -73,17 +86,23 @@ class PriceListController extends Controller
         }, $item, $request->integer('revision'));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pozycja cennika została usunięta.']);
 
-        return to_route('admin.pricing.index');
+        return $this->indexRedirect($type);
     }
 
     private function save(PriceListRequest $request, string $type, ?int $id, ManagePriceList $action): RedirectResponse
     {
         $action->save($request->user(), match ($type) {
             'kategorie' => 'category', default => 'service'
-        }, $id, [...$request->validated(), 'is_published' => $request->boolean('is_published'), 'sort_order' => $request->integer('sort_order'), 'revision' => $request->integer('revision')]);
+        }, $id, [...$request->validated(), 'is_published' => $request->boolean('is_published'), 'revision' => $request->integer('revision')]);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Zmiany cennika zostały zapisane.']);
 
-        return to_route('admin.pricing.index');
+        return $this->indexRedirect($type);
+    }
+
+    /** @param array<string, mixed> $pages */
+    private function indexRedirect(string $type, array $pages = []): RedirectResponse
+    {
+        return to_route('admin.pricing.index', $type === 'uslugi' ? [...$pages, 'sekcja' => $type] : $pages);
     }
 
     private function form(string $type, PriceListCategory|PriceListService|null $item): Response

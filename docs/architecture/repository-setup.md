@@ -32,6 +32,8 @@ Pojedyncze repozytorium aplikacji **ActiveFit**: publiczna strona klubu, CMS, pa
 
 Źródła wersji: [Laravel 13 release notes](https://laravel.com/docs/13.x/releases), [oficjalny Vue starter kit](https://laravel.com/docs/13.x/starter-kits). **Nie przypinaj najnowszych patchy na sztywno w tym dokumencie:** źródłem prawdy są wersjonowane `composer.lock` i `package-lock.json`.
 
+Formularze i widoki pokazują daty w formacie `DD.MM.RRRR`, a godziny w zapisie 24-godzinnym. Formularze przesyłają daty do Laravel w formacie ISO.
+
 ## 3. Utworzenie projektu — developer quick start
 
 ### Wymagania lokalne

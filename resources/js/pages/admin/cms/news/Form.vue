@@ -4,9 +4,11 @@ import NewsPostController from '@/actions/App/Http/Controllers/Admin/Cms/NewsPos
 import ImageUploadFields from '@/components/cms/ImageUploadFields.vue';
 import RichTextEditor from '@/components/cms/RichTextEditor.vue';
 import ActionButton from '@/components/shared/ActionButton.vue';
+import DateField from '@/components/shared/DateField.vue';
 import FeedbackMessage from '@/components/shared/FeedbackMessage.vue';
 import FormField from '@/components/shared/FormField.vue';
 import InputError from '@/components/InputError.vue';
+import { formatLocalDate, parseLocalDate } from '@/lib/datePresentation';
 import type { AdminNewsPost } from '@/types/news';
 
 const props = defineProps<{ post: AdminNewsPost | null }>();
@@ -15,7 +17,7 @@ const form = useForm({
     title: props.post?.title ?? '',
     excerpt: props.post?.excerpt ?? '',
     body: props.post?.body ?? '',
-    published_at: props.post?.publicationLocal ?? '',
+    published_at: formatLocalDate(props.post?.publicationLocal ?? ''),
     is_published: props.post?.is_published ?? false,
     revision: props.post?.revision ?? 0,
     current_media_id: props.post?.image?.id ?? null,
@@ -24,7 +26,10 @@ const form = useForm({
     alt_text: props.post?.image?.alt ?? '',
 });
 function save() {
-    form.post(
+    form.transform((data) => ({
+        ...data,
+        published_at: parseLocalDate(data.published_at, true),
+    })).post(
         props.post
             ? NewsPostController.update.url(props.post.id)
             : NewsPostController.store.url(),
@@ -33,15 +38,15 @@ function save() {
 }
 </script>
 <template>
-    <Head :title="post ? 'Edytuj aktualność' : 'Dodaj aktualność'" />
+    <Head :title="post ? 'Edytuj wpis' : 'Dodaj wpis'" />
     <div class="mx-auto w-full max-w-3xl space-y-6">
         <Link
             :href="NewsPostController.index()"
             class="inline-flex min-h-11 items-center text-sm underline"
-            >← Aktualności</Link
+            >← Kronika klubu</Link
         >
         <h1 class="font-heading text-3xl sm:text-4xl">
-            {{ post ? 'Edytuj aktualność' : 'Dodaj aktualność' }}
+            {{ post ? 'Edytuj wpis' : 'Dodaj wpis' }}
         </h1>
         <FeedbackMessage
             v-if="form.errors.revision"
@@ -59,7 +64,7 @@ function save() {
                 :disabled="form.processing"
                 class="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-4 sm:p-6"
             >
-                <legend class="sr-only">Treść aktualności</legend>
+                <legend class="sr-only">Treść wpisu</legend>
                 <FormField
                     id="title"
                     v-model="form.title"
@@ -88,10 +93,10 @@ function save() {
             >
                 <legend class="sr-only">Publikacja</legend>
                 <h2 class="font-heading text-xl">Publikacja</h2>
-                <FormField
+                <DateField
                     id="published_at"
                     v-model="form.published_at"
-                    type="datetime-local"
+                    with-time
                     label="Data publikacji (opcjonalnie)"
                     hint="Czas polski. Puste pole oznacza publikację od razu po jej włączeniu. Przyszła data zaplanuje publikację."
                     :error="form.errors.published_at"
@@ -148,8 +153,8 @@ function save() {
             <ActionButton
                 type="submit"
                 :loading="form.processing"
-                loading-text="Zapisywanie aktualności…"
-                >{{ post ? 'Zapisz zmiany' : 'Dodaj aktualność' }}</ActionButton
+                loading-text="Zapisywanie wpisu…"
+                >{{ post ? 'Zapisz zmiany' : 'Dodaj wpis' }}</ActionButton
             >
         </form>
     </div>

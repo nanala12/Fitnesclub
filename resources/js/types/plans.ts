@@ -14,6 +14,7 @@ export type AdminMembershipPlan = {
     revision: number;
     hasHistory: boolean;
     category: string;
+    categoryLabel?: string | null;
 };
 
 export type PublicMembershipPlan = {

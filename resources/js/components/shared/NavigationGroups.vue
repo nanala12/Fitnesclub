@@ -10,8 +10,12 @@ const props = defineProps<{ groups: NavGroup[] }>();
 const emit = defineEmits<{ select: [] }>();
 const { currentUrl } = useCurrentUrl();
 function isActive(item: NavItem): boolean {
-    const path = new URL(toUrl(item.href), 'http://localhost').pathname;
-    return currentUrl.value === path || currentUrl.value.startsWith(`${path}/`);
+    return [item.href, ...(item.activeHrefs ?? [])].some((href) => {
+        const path = new URL(toUrl(href), 'http://localhost').pathname;
+        return (
+            currentUrl.value === path || currentUrl.value.startsWith(`${path}/`)
+        );
+    });
 }
 const groups = computed(() =>
     props.groups.map((group) => ({

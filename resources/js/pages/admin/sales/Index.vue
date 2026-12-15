@@ -188,11 +188,14 @@ function reset() {
             <p class="mt-2 text-xs break-all text-muted-foreground">
                 {{ order.reference }}
             </p>
-            <ActionButton as-child variant="outline" class="mt-4"
-                ><Link :href="order.showUrl"
-                    >Szczegóły sprzedaży</Link
-                ></ActionButton
-            >
+            <div class="mt-4 flex flex-wrap gap-3">
+                <ActionButton as-child variant="outline">
+                    <Link :href="order.showUrl">Szczegóły sprzedaży</Link>
+                </ActionButton>
+                <ActionButton v-if="order.activationUrl" as-child>
+                    <Link :href="order.activationUrl">Aktywuj karnet</Link>
+                </ActionButton>
+            </div>
         </article>
         <Pagination :links="orders.links" />
     </div>

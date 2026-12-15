@@ -25,7 +25,7 @@ class ManageNewsPost
         Gate::forUser($actor)->authorize('manage', NewsPost::class);
         $body = $this->html->clean($data['body']);
         if ($this->html->text($body) === '') {
-            throw ValidationException::withMessages(['body' => 'Wpisz treść aktualności.']);
+            throw ValidationException::withMessages(['body' => 'Uzupełnij treść wpisu.']);
         }
         $publishedAt = $this->time->parse($data['published_at']);
         if ($data['is_published'] && $publishedAt === null) {
@@ -77,7 +77,7 @@ class ManageNewsPost
             $this->checkRevision($post, $revision);
             $body = $this->html->clean($post->body);
             if ($visible && $this->html->text($body) === '') {
-                throw ValidationException::withMessages(['body' => 'Uzupełnij treść aktualności przed publikacją.']);
+                throw ValidationException::withMessages(['body' => 'Uzupełnij treść wpisu przed publikacją.']);
             }
             $post->forceFill(['is_published' => $visible, 'published_at' => $visible ? ($post->published_at ?? now()) : $post->published_at,
                 'revision' => $post->revision + 1, 'updated_by_user_id' => $actor->id, 'body' => $body])->save();
@@ -105,7 +105,7 @@ class ManageNewsPost
     private function checkRevision(NewsPost $post, int $revision): void
     {
         if ($post->revision !== $revision) {
-            throw ValidationException::withMessages(['revision' => 'Ta aktualność została zmieniona. Wczytaj aktualne dane i ponów edycję.']);
+            throw ValidationException::withMessages(['revision' => 'Ten wpis został zmieniony. Wczytaj aktualne dane i ponów edycję.']);
         }
     }
 }

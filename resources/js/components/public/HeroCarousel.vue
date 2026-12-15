@@ -77,7 +77,7 @@ function move(offset: number) {
                     >
                         {{
                             active?.description ||
-                            'Poznaj ofertę klubu, sprawdź aktualności i zaplanuj swoją wizytę.'
+                            'Poznaj ofertę klubu, sprawdź grafik i zaplanuj swoją wizytę.'
                         }}
                     </p>
                 </div>

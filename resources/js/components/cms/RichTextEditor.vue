@@ -16,7 +16,7 @@ import {
 
 const props = withDefaults(
     defineProps<{ error?: string; disabled?: boolean; label?: string }>(),
-    { disabled: false, label: 'Treść aktualności' },
+    { disabled: false, label: 'Treść wpisu' },
 );
 const model = defineModel<string>({ required: true });
 const id = useId();

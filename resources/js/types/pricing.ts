@@ -30,6 +30,7 @@ export type AdminPriceItem = {
 };
 export type PricePagination = {
     current_page: number;
+    from: number | null;
     data: AdminPriceItem[];
     total: number;
     links: PaginationLink[];

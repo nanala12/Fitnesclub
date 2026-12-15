@@ -56,7 +56,7 @@ function save() {
         <Link
             :href="MembershipPlanController.index()"
             class="inline-flex min-h-11 items-center text-sm underline"
-            >← Karnety i cennik</Link
+            >← Cennik / Karnety</Link
         >
         <h1 class="font-heading text-3xl sm:text-4xl">
             {{ plan ? 'Edytuj plan karnetu' : 'Dodaj plan karnetu' }}

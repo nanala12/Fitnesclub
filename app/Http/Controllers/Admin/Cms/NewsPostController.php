@@ -43,7 +43,7 @@ class NewsPostController extends Controller
     public function store(NewsPostRequest $request, ManageNewsPost $news): RedirectResponse
     {
         $news->save($request->user(), null, $this->data($request), $this->image($request));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Aktualność została dodana.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Dodano wpis do kroniki.']);
 
         return to_route('admin.cms.news.index');
     }
@@ -59,7 +59,7 @@ class NewsPostController extends Controller
     public function visibility(NewsPostRequest $request, NewsPost $newsPost, ManageNewsPost $news): RedirectResponse
     {
         $news->visibility($request->user(), $newsPost->id, $request->integer('revision'), $request->boolean('is_published'));
-        Inertia::flash('toast', ['type' => 'success', 'message' => $request->boolean('is_published') ? 'Publikacja aktualności została włączona zgodnie z wybraną datą.' : 'Aktualność została ukryta.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $request->boolean('is_published') ? 'Publikacja wpisu została włączona zgodnie z wybraną datą.' : 'Ukryto wpis w kronice.']);
 
         return $this->indexRedirect($request);
     }
@@ -67,7 +67,7 @@ class NewsPostController extends Controller
     public function destroy(NewsPostRequest $request, NewsPost $newsPost, ManageNewsPost $news): RedirectResponse
     {
         $news->delete($request->user(), $newsPost->id, $request->integer('revision'), $request->validated('current_media_id') === null ? null : $request->integer('current_media_id'));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Aktualność została usunięta.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Usunięto wpis z kroniki.']);
 
         return $this->indexRedirect($request);
     }

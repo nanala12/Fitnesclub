@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import MembershipPlanController from '@/actions/App/Http/Controllers/Admin/MembershipPlanController';
-import PriceListController from '@/actions/App/Http/Controllers/Admin/PriceListController';
+import PricingCard from '@/components/admin/pricing/PricingCard.vue';
+import PricingCatalog from '@/components/admin/pricing/PricingCatalog.vue';
 import ActionButton from '@/components/shared/ActionButton.vue';
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
@@ -55,29 +56,15 @@ function remove() {
 }
 </script>
 <template>
-    <Head title="Karnety i cennik" />
-    <div class="space-y-6">
-        <Link
-            :href="PriceListController.index()"
-            class="inline-flex min-h-11 items-center text-sm underline"
-            >Kategorie i usługi cennika →</Link
-        >
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <h1 class="font-heading text-3xl sm:text-4xl">
-                    Karnety i cennik
-                </h1>
-                <p class="mt-2 text-sm text-muted-foreground">
-                    Zarządzaj cenami, warunkami i widocznością planów.
-                    Wyróżnione: {{ featuredCount }}/3.
-                </p>
-            </div>
-            <Button as-child
-                ><Link :href="MembershipPlanController.create()"
+    <PricingCatalog section="karnety" :total="plans.total">
+        <template #summary> · Wyróżnione: {{ featuredCount }}/3</template>
+        <template #action>
+            <ActionButton as-child>
+                <Link :href="MembershipPlanController.create()"
                     >Dodaj plan karnetu</Link
-                ></Button
-            >
-        </div>
+                >
+            </ActionButton>
+        </template>
         <FeedbackMessage v-if="feedback" variant="error" :title="feedback"
             ><Link
                 v-if="form.errors.revision"
@@ -96,89 +83,89 @@ function remove() {
             description="Dodaj pierwszy plan. Domyślnie pozostanie niedostępny i ukryty."
         />
         <div v-else class="space-y-4" :aria-busy="form.processing">
-            <p class="text-sm text-muted-foreground">
-                Planów: {{ plans.total }}
-            </p>
-            <article
-                v-for="plan in plans.data"
-                :key="plan.id"
-                class="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6"
-            >
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <h2 class="min-w-0 text-xl font-bold break-words">
-                        {{ plan.name }}
-                    </h2>
-                    <p class="font-heading text-2xl break-words">
-                        {{ plan.priceLabel }}
-                    </p>
-                </div>
-                <div class="flex flex-wrap gap-2 text-xs font-semibold">
-                    <span class="rounded-full bg-muted px-3 py-1">{{
-                        plan.is_active ? 'Dostępny' : 'Niedostępny'
-                    }}</span>
-                    <span class="rounded-full bg-muted px-3 py-1">{{
-                        plan.is_public
-                            ? 'Widoczny w cenniku'
-                            : 'Ukryty w cenniku'
-                    }}</span>
-                    <span
-                        v-if="plan.is_featured"
-                        class="rounded-full bg-secondary px-3 py-1"
-                        >Wyróżniony</span
-                    >
-                </div>
-                <p class="text-sm text-muted-foreground">
-                    {{
-                        plan.kind === 'time'
-                            ? 'Karnet czasowy'
-                            : `Limit wejść: ${plan.included_entries}`
-                    }}<span v-if="plan.duration_months">
-                        · Ważność w miesiącach: {{ plan.duration_months }}</span
-                    >
-                    · Kolejność: {{ plan.sort_order }}
-                </p>
-                <p
-                    v-if="plan.description"
-                    class="line-clamp-3 text-sm break-words whitespace-pre-line text-muted-foreground"
+            <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+                <PricingCard
+                    v-for="plan in plans.data"
+                    :key="plan.id"
+                    :title="plan.name"
+                    :price="plan.priceLabel"
                 >
-                    {{ plan.description }}
-                </p>
-                <div class="flex flex-wrap gap-2">
-                    <Button as-child variant="outline"
-                        ><Link :href="MembershipPlanController.edit(plan.id)"
-                            >Edytuj</Link
-                        ></Button
-                    >
-                    <ActionButton
-                        variant="outline"
-                        :disabled="form.processing"
-                        :loading="form.processing && toggled === plan.id"
-                        loading-text="Zapisywanie…"
-                        :aria-label="`${plan.is_public ? 'Ukryj w cenniku' : 'Pokaż w cenniku'}: ${plan.name}`"
-                        @click="visibility(plan)"
-                        >{{
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                        <span class="rounded-full bg-muted px-3 py-1">{{
+                            plan.is_active ? 'Dostępny' : 'Niedostępny'
+                        }}</span>
+                        <span class="rounded-full bg-muted px-3 py-1">{{
                             plan.is_public
-                                ? 'Ukryj w cenniku'
-                                : 'Pokaż w cenniku'
-                        }}</ActionButton
+                                ? 'Widoczny w cenniku'
+                                : 'Ukryty w cenniku'
+                        }}</span>
+                        <span
+                            v-if="plan.is_featured"
+                            class="rounded-full bg-secondary px-3 py-1"
+                            >Wyróżniony</span
+                        >
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        <span v-if="plan.categoryLabel"
+                            >{{ plan.categoryLabel }} ·
+                        </span>
+                        {{
+                            plan.kind === 'time'
+                                ? 'Karnet czasowy'
+                                : `Limit wejść: ${plan.included_entries}`
+                        }}<span v-if="plan.duration_months">
+                            · Ważność w miesiącach:
+                            {{ plan.duration_months }}</span
+                        >
+                        · Kolejność: {{ plan.sort_order }}
+                    </p>
+                    <p
+                        v-if="plan.description"
+                        class="line-clamp-3 text-sm break-words whitespace-pre-line text-muted-foreground"
                     >
-                    <ActionButton
-                        v-if="!plan.hasHistory"
-                        variant="outline"
-                        :disabled="form.processing"
-                        @click="
-                            selected = plan;
-                            form.clearErrors();
-                            confirmOpen = true;
-                        "
-                        >Usuń</ActionButton
+                        {{ plan.description }}
+                    </p>
+                    <template #actions>
+                        <Button as-child variant="outline"
+                            ><Link
+                                :href="MembershipPlanController.edit(plan.id)"
+                                >Edytuj</Link
+                            ></Button
+                        >
+                        <ActionButton
+                            variant="outline"
+                            :disabled="form.processing"
+                            :loading="form.processing && toggled === plan.id"
+                            loading-text="Zapisywanie…"
+                            :aria-label="`${plan.is_public ? 'Ukryj w cenniku' : 'Pokaż w cenniku'}: ${plan.name}`"
+                            @click="visibility(plan)"
+                            >{{
+                                plan.is_public
+                                    ? 'Ukryj w cenniku'
+                                    : 'Pokaż w cenniku'
+                            }}</ActionButton
+                        >
+                        <ActionButton
+                            v-if="!plan.hasHistory"
+                            variant="outline"
+                            :disabled="form.processing"
+                            @click="
+                                selected = plan;
+                                form.clearErrors();
+                                confirmOpen = true;
+                            "
+                            >Usuń</ActionButton
+                        >
+                    </template>
+                    <p
+                        v-if="plan.hasHistory"
+                        class="text-xs text-muted-foreground"
                     >
-                </div>
-                <p v-if="plan.hasHistory" class="text-xs text-muted-foreground">
-                    Plan ma historię zakupów. Możesz go edytować lub wyłączyć w
-                    formularzu.
-                </p>
-            </article>
+                        Plan ma historię zakupów. Możesz go edytować lub
+                        wyłączyć w formularzu.
+                    </p>
+                </PricingCard>
+            </div>
             <Pagination :links="plans.links" />
         </div>
         <ConfirmDialog
@@ -191,5 +178,5 @@ function remove() {
             :error="feedback"
             @confirm="remove"
         />
-    </div>
+    </PricingCatalog>
 </template>

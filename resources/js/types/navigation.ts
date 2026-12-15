@@ -11,6 +11,7 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+    activeHrefs?: NonNullable<InertiaLinkProps['href']>[];
 };
 
 export type NavGroup = {

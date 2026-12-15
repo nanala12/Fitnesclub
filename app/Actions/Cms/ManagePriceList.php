@@ -29,10 +29,12 @@ class ManagePriceList
             if ($id !== null && $item->revision !== $data['revision']) {
                 throw ValidationException::withMessages(['revision' => 'Ta pozycja została zmieniona. Wczytaj aktualne dane i ponów edycję.']);
             }
-            $values = ['name' => $data['name'], 'is_published' => $data['is_published'], 'sort_order' => $data['sort_order']];
+            $values = ['name' => $data['name'], 'is_published' => $data['is_published']];
             $before = $item instanceof PriceListService ? ($id === null ? null : ['price_grosz' => $item->price_grosz]) : null;
             if ($type === 'category') {
                 if ($id === null) {
+                    // At the unsigned limit the new ID breaks the tie and sorts last.
+                    $values['sort_order'] = min(4294967295, (int) PriceListCategory::max('sort_order') + 1);
                     $values['key'] = 'cat-'.strtolower((string) Str::ulid());
                 }
             } else {
@@ -44,7 +46,7 @@ class ManagePriceList
                 if ($price === null) {
                     throw ValidationException::withMessages(['price' => 'Wpisz poprawną cenę w złotych.']);
                 }
-                $values += ['category' => $category->key, 'price_grosz' => $price];
+                $values += ['sort_order' => (int) $data['sort_order'], 'category' => $category->key, 'price_grosz' => $price];
             }
             $item->forceFill($values);
             $changed = array_keys($item->getDirty());
@@ -53,6 +55,45 @@ class ManagePriceList
             $this->audit->handle($action, $item->id, $actor, $before, $item instanceof PriceListService ? ['price_grosz' => $item->price_grosz] : null, ['changed_fields' => $changed]);
 
             return $item;
+        }, 3);
+    }
+
+    public function moveCategory(User $actor, int $id, int $revision, string $direction): int
+    {
+        Gate::forUser($actor)->authorize('manage', PriceListCategory::class);
+
+        return DB::transaction(function () use ($actor, $id, $revision, $direction): int {
+            DB::table('membership_catalog_states')->where('id', 1)->lockForUpdate()->sole();
+            $categories = PriceListCategory::query()->orderBy('sort_order')->orderBy('id')->lockForUpdate()->get();
+            $position = $categories->search(fn (PriceListCategory $category): bool => $category->id === $id);
+            abort_if($position === false, 404);
+            if ($categories[$position]->revision !== $revision) {
+                throw ValidationException::withMessages(['revision' => 'Kategoria została zmieniona. Wczytaj aktualne dane.']);
+            }
+            $target = $position + match ($direction) {
+                'up' => -1, 'down' => 1,
+                default => throw ValidationException::withMessages(['direction' => 'Wybierz kierunek przesunięcia.']),
+            };
+            if (! isset($categories[$target])) {
+                throw ValidationException::withMessages(['direction' => 'Nie można przesunąć kategorii dalej w tym kierunku.']);
+            }
+
+            // Preserve manual positions unless ties would make the ID decide the order.
+            $orders = $categories->pluck('sort_order');
+            $counts = $orders->countBy();
+            $hasTies = $counts[$orders[$position]] > 1 || $counts[$orders[$target]] > 1;
+            $items = $categories->all();
+            [$items[$position], $items[$target]] = [$items[$target], $items[$position]];
+            foreach ($items as $index => $category) {
+                $order = $hasTies ? $index + 1 : $orders[$index];
+                if ($category->sort_order === $order && $index !== $position && $index !== $target) {
+                    continue;
+                }
+                $category->forceFill(['sort_order' => $order, 'revision' => $category->revision + 1])->save();
+                $this->audit->handle(AuditAction::PriceCategoryUpdated, $category->id, $actor, null, null, ['changed_fields' => ['sort_order']]);
+            }
+
+            return $target;
         }, 3);
     }
 

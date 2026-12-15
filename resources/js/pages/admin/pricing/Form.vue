@@ -28,6 +28,13 @@ const form = useForm({
     is_published: props.item?.is_published ?? false,
     revision: props.item?.revision ?? 0,
 });
+if (categoryMode) {
+    form.transform(({ name, is_published, revision }) => ({
+        name,
+        is_published,
+        revision,
+    }));
+}
 const confirmOpen = ref(false);
 function save() {
     const options = {
@@ -51,9 +58,13 @@ function save() {
     <Head :title="title" />
     <div class="mx-auto w-full max-w-3xl space-y-6">
         <Link
-            :href="PriceListController.index()"
+            :href="
+                PriceListController.index(
+                    serviceMode ? { query: { sekcja: 'uslugi' } } : undefined,
+                )
+            "
             class="inline-flex min-h-11 items-center text-sm underline"
-            >← Kategorie i usługi cennika</Link
+            >← Cennik / {{ categoryMode ? 'Kategorie' : 'Usługi' }}</Link
         >
         <h1 class="font-heading text-3xl sm:text-4xl">{{ title }}</h1>
         <FeedbackMessage
@@ -69,7 +80,7 @@ function save() {
         >
         <p v-if="serviceMode" class="text-sm text-muted-foreground">
             Usługa jest pozycją informacyjną w cenniku. Karnety dodawaj w sekcji
-            „Karnety i cennik”.
+            „Karnety”.
         </p>
         <form class="space-y-6" @submit.prevent="confirmOpen = true">
             <fieldset
@@ -123,6 +134,7 @@ function save() {
                     />
                 </template>
                 <FormField
+                    v-if="serviceMode"
                     id="sort_order"
                     v-model="form.sort_order"
                     type="number"
@@ -146,8 +158,12 @@ function save() {
                 >
                 <InputError :message="form.errors.is_published" />
                 <p v-if="categoryMode" class="text-sm text-muted-foreground">
-                    Nazwa pojawi się na przycisku filtra. Ukrycie kategorii
-                    ukrywa także jej usługi i karnety.
+                    <template v-if="!item"
+                        >Nowa kategoria trafi na koniec listy.
+                    </template>
+                    Kolejność zmienisz na liście kategorii przyciskami „Wyżej” i
+                    „Niżej”. Ukrycie kategorii ukrywa także jej usługi i
+                    karnety.
                 </p>
             </fieldset>
             <ActionButton type="submit" :loading="form.processing"

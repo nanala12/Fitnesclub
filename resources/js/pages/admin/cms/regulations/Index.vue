@@ -8,6 +8,7 @@ import FeedbackMessage from '@/components/shared/FeedbackMessage.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
 import Pagination from '@/components/shared/Pagination.vue';
 import { Button } from '@/components/ui/button';
+import { formatInstant } from '@/lib/datePresentation';
 import type { RegulationItem } from '@/types/regulations';
 import type { PaginationLink } from '@/types';
 const props = defineProps<{
@@ -58,13 +59,7 @@ function execute() {
             options,
         );
 }
-function date(value: string) {
-    return new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Europe/Warsaw',
-    }).format(new Date(value));
-}
+const date = (value: string) => formatInstant(value, 'minutes');
 </script>
 <template>
     <Head title="Regulamin" />

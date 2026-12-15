@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import ActionButton from '@/components/shared/ActionButton.vue';
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue';
-import FormField from '@/components/shared/FormField.vue';
+import DateField from '@/components/shared/DateField.vue';
 import Pagination from '@/components/shared/Pagination.vue';
+import { formatLocalDate, parseLocalDate } from '@/lib/datePresentation';
 import {
     businessDate,
     orderDate,
@@ -27,6 +28,7 @@ const props = defineProps<{
     membershipId: number | null;
     activationDate: string;
     canActivate: boolean;
+    openActivation: boolean;
     canRedeem: boolean;
     activatedAt: string | null;
     activatedBy: string | null;
@@ -38,10 +40,11 @@ const props = defineProps<{
 }>();
 const operation = ref<'activate' | 'redeem' | 'payment'>('activate');
 const open = ref(false);
+const activationDateField = ref<InstanceType<typeof DateField> | null>(null);
 const form = useForm({
     confirmed: true,
     request_id: '',
-    activation_date: props.activationDate,
+    activation_date: formatLocalDate(props.activationDate),
 });
 const title = computed(
     () =>
@@ -63,12 +66,26 @@ const description = computed(
 );
 function choose(value: typeof operation.value) {
     operation.value = value;
-    if (value === 'activate') form.activation_date = props.activationDate;
+    if (value === 'activate')
+        form.activation_date = formatLocalDate(props.activationDate);
     form.request_id = crypto.randomUUID();
     form.clearErrors();
     open.value = true;
 }
+onMounted(() => {
+    if (props.openActivation) {
+        document.getElementById('activate-membership')?.focus();
+        choose('activate');
+    }
+});
+
 function submit() {
+    if (
+        operation.value === 'activate' &&
+        !activationDateField.value?.reportValidity()
+    )
+        return;
+
     const url =
         operation.value === 'payment'
             ? confirmPayment.url(props.order.reference)
@@ -76,7 +93,9 @@ function submit() {
               ? activate.url(props.membershipId!)
               : redeem.url(props.membershipId!);
     form.transform(({ activation_date, ...data }) =>
-        operation.value === 'activate' ? { ...data, activation_date } : data,
+        operation.value === 'activate'
+            ? { ...data, activation_date: parseLocalDate(activation_date) }
+            : data,
     ).post(url, {
         preserveScroll: true,
         onSuccess: () => {
@@ -141,7 +160,10 @@ function submit() {
         <div class="flex flex-wrap gap-3">
             <ActionButton v-if="canConfirmPayment" @click="choose('payment')"
                 >Potwierdź otrzymanie opłaty</ActionButton
-            ><ActionButton v-if="canActivate" @click="choose('activate')"
+            ><ActionButton
+                v-if="canActivate"
+                id="activate-membership"
+                @click="choose('activate')"
                 >Aktywuj karnet</ActionButton
             ><ActionButton v-if="canRedeem" @click="choose('redeem')"
                 >Odlicz jedno wejście</ActionButton
@@ -178,12 +200,11 @@ function submit() {
         :error="Object.values(form.errors)[0]"
         @confirm="submit"
     >
-        <FormField
+        <DateField
             v-if="operation === 'activate'"
             id="activation-date"
             v-model="form.activation_date"
-            name="activation_date"
-            type="date"
+            ref="activationDateField"
             label="Data rozpoczęcia ważności"
             min="1000-01-01"
             max="9999-12-31"

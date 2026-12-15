@@ -15,26 +15,38 @@ uses(DatabaseMigrations::class);
 
 function priceCategoryData(array $overrides = []): array
 {
-    return ['name' => 'Nowa kategoria', 'is_published' => false, 'sort_order' => 0, 'revision' => 0, ...$overrides];
+    return ['name' => 'Nowa kategoria', 'is_published' => false, 'revision' => 0, ...$overrides];
 }
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create();
 });
 
-test('administrator creates renames sorts and deletes a custom category with stable item references', function () {
+test('administrator creates renames and deletes a custom category with stable item references', function () {
     $this->actingAs($this->admin)->post(route('admin.pricing.store', 'kategorie'), priceCategoryData(['is_published' => true]))->assertRedirect(route('admin.pricing.index'));
     $category = PriceListCategory::where('name', 'Nowa kategoria')->sole();
     expect(strlen($category->key))->toBe(30)->and(PriceListCategory::count())->toBe(6);
     $service = app(ManagePriceList::class)->save($this->admin, 'service', null, ['name' => 'Usługa nowa', 'category' => $category->key, 'price' => '100', 'is_published' => true, 'sort_order' => 0, 'revision' => 0]);
     $key = $category->key;
-    $this->patch(route('admin.pricing.update', ['type' => 'kategorie', 'item' => $category->id]), priceCategoryData(['name' => 'Zajęcia specjalne', 'is_published' => true, 'sort_order' => 99]))->assertRedirect(route('admin.pricing.index'));
+    $this->patch(route('admin.pricing.update', ['type' => 'kategorie', 'item' => $category->id]), priceCategoryData(['name' => 'Zajęcia specjalne', 'is_published' => true]))->assertRedirect(route('admin.pricing.index'));
     expect($category->fresh()->key)->toBe($key)->and($service->fresh()->category)->toBe($key)->and($category->fresh()->revision)->toBe(1);
     $this->get(route('public.pricing'))->assertInertia(fn (Assert $page) => $page->has('categories', 6)->where('categories.5.value', $key)->where('categories.5.label', 'Zajęcia specjalne'));
     $this->delete(route('admin.pricing.destroy', ['type' => 'kategorie', 'item' => $category->id]), ['revision' => 1])->assertSessionHasErrors('item');
     app(ManagePriceList::class)->delete($this->admin, 'service', $service->id, 0);
     $this->delete(route('admin.pricing.destroy', ['type' => 'kategorie', 'item' => $category->id]), ['revision' => 1])->assertRedirect(route('admin.pricing.index'));
     expect(PriceListCategory::whereKey($category->id)->exists())->toBeFalse()->and(AuditLog::where('action', 'price_category.created')->sole()->actor_user_id)->toBe($this->admin->id);
+});
+
+test('categories append after hidden items and edits preserve their position', function () {
+    $last = PriceListCategory::orderByDesc('sort_order')->firstOrFail();
+    $last->forceFill(['sort_order' => 4294967295, 'is_published' => false])->save();
+    $this->actingAs($this->admin)->post(route('admin.pricing.store', 'kategorie'), priceCategoryData())->assertSessionHasNoErrors();
+    $added = PriceListCategory::where('name', 'Nowa kategoria')->sole();
+    $url = route('admin.pricing.update', ['type' => 'kategorie', 'item' => $last->id]);
+    $this->patch($url, priceCategoryData(['sort_order' => 0]))->assertSessionHasErrors('sort_order');
+    $this->patch($url, priceCategoryData(['name' => 'Inna nazwa', 'is_published' => true]))->assertSessionHasNoErrors();
+    $this->get(route('admin.pricing.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('categories.data.4.id', $last->id)->where('categories.data.5.id', $added->id));
 });
 
 test('new hidden category is selectable in service editor but absent publicly', function () {

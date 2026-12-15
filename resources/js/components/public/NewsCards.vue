@@ -2,16 +2,13 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import ContentImage from '@/components/shared/ContentImage.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
+import { formatInstant } from '@/lib/datePresentation';
 import type { NewsCard } from '@/types/public';
 import type { SharedPageProps } from '@/types';
 defineProps<{ posts: NewsCard[]; fullWidth?: boolean }>();
 const page = usePage<SharedPageProps>();
-function date(value: string) {
-    return new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'long',
-        timeZone: page.props.businessTimezone,
-    }).format(new Date(value));
-}
+const date = (value: string) =>
+    formatInstant(value, undefined, page.props.businessTimezone);
 </script>
 <template>
     <div
@@ -25,7 +22,7 @@ function date(value: string) {
         :tabindex="fullWidth ? 0 : undefined"
         :role="fullWidth ? 'region' : undefined"
         :aria-label="
-            fullWidth ? 'Najnowsze aktualności — przewijaj poziomo' : undefined
+            fullWidth ? 'Kronika klubu — przewijaj poziomo' : undefined
         "
     >
         <article
@@ -69,7 +66,7 @@ function date(value: string) {
     </div>
     <EmptyState
         v-else
-        title="Brak aktualności"
-        description="Nowe informacje z życia klubu pojawią się tutaj po publikacji."
+        title="Brak wpisów w kronice"
+        description="Kronika nie zawiera żadnych publicznych wpisów."
     />
 </template>

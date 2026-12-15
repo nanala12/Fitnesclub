@@ -70,6 +70,29 @@ test('admin sales list filters channel method and order state with paginated saf
     Mail::assertNothingSent();
 });
 
+test('sales list links to activation only for a paid membership awaiting its first visit', function () {
+    $pendingActivation = adminReceipt();
+    $activated = adminReceipt('card');
+    app(ActivateMembership::class)->handle($this->staff, $activated->membership->id);
+    $unpaid = Order::factory()->create();
+    $activationUrl = route('staff.memberships.show', ['reference' => $pendingActivation->public_reference, 'open_activation' => 1], absolute: false);
+
+    $this->actingAs($this->admin)->get(route('admin.sales.index', ['method' => 'cash', 'status' => 'paid']))
+        ->assertInertia(fn (Assert $page) => $page->where('orders.data.0.activationUrl', $activationUrl));
+    $this->get(route('admin.sales.index', ['method' => 'card', 'status' => 'paid']))
+        ->assertInertia(fn (Assert $page) => $page->where('orders.data.0.activationUrl', null));
+    $this->get(route('admin.sales.index', ['status' => 'pending']))
+        ->assertInertia(fn (Assert $page) => $page->where('orders.data.0.activationUrl', null));
+
+    $this->get($activationUrl)->assertInertia(fn (Assert $page) => $page
+        ->component('staff/memberships/Show')->where('openActivation', true)->where('canActivate', true));
+    foreach ([$activated, $unpaid] as $order) {
+        $this->get(route('staff.memberships.show', ['reference' => $order->public_reference, 'open_activation' => 1]))
+            ->assertInertia(fn (Assert $page) => $page->where('openActivation', false)->where('canActivate', false));
+    }
+    expect($pendingActivation->membership->refresh()->activated_at)->toBeNull();
+});
+
 test('phone search distinguishes purchaser and holder without putting contacts in URLs or merging guests', function () {
     $first = adminReceipt();
     $second = adminReceipt('card');

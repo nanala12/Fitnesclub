@@ -27,8 +27,9 @@ test('index visibility buttons change only publication and preserve both paginat
     $item = $type === 'kategorie' ? $this->category : $this->service;
     $visible = ! $item->is_published;
     $before = $item->getAttributes();
+    $section = $type === 'uslugi' ? ['sekcja' => 'uslugi'] : [];
     $this->actingAs($this->admin)->patch(pricingVisibilityRoute($type, $item->id), ['revision' => 0, 'is_published' => $visible, 'page' => 2, 'category_page' => 3, 'name' => 'Forged change', 'price' => '1'])
-        ->assertRedirect(route('admin.pricing.index', ['page' => 2, 'category_page' => 3]));
+        ->assertRedirect(route('admin.pricing.index', ['page' => 2, 'category_page' => 3, ...$section]));
     $item->refresh();
     expect($item->is_published)->toBe($visible)->and($item->revision)->toBe(1)->and($item->name)->toBe($before['name']);
     if ($item instanceof PriceListService) {
@@ -36,7 +37,7 @@ test('index visibility buttons change only publication and preserve both paginat
     }
     $audit = AuditLog::where('action', $type === 'kategorie' ? 'price_category.updated' : 'price_service.updated')->sole();
     expect($audit->actor_user_id)->toBe($this->admin->id)->and($audit->metadata['changed_fields'])->toBe(['is_published']);
-    $this->patch(pricingVisibilityRoute($type, $item->id), ['revision' => 1, 'is_published' => ! $visible])->assertRedirect(route('admin.pricing.index'));
+    $this->patch(pricingVisibilityRoute($type, $item->id), ['revision' => 1, 'is_published' => ! $visible])->assertRedirect(route('admin.pricing.index', $section));
     expect($item->fresh()->is_published)->toBe(! $visible);
 })->with(['kategorie', 'uslugi']);
 

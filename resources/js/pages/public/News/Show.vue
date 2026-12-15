@@ -4,16 +4,13 @@ import PublicSeo from '@/components/public/PublicSeo.vue';
 import RichTextContent from '@/components/cms/RichTextContent.vue';
 import ContentImage from '@/components/shared/ContentImage.vue';
 import { index } from '@/routes/public/news';
+import { formatInstant } from '@/lib/datePresentation';
 import type { NewsCard } from '@/types/public';
 import type { SharedPageProps } from '@/types';
 defineProps<{ post: NewsCard & { slug: string; bodyHtml: string } }>();
 const page = usePage<SharedPageProps>();
-function date(value: string) {
-    return new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'long',
-        timeZone: page.props.businessTimezone,
-    }).format(new Date(value));
-}
+const date = (value: string) =>
+    formatInstant(value, undefined, page.props.businessTimezone);
 </script>
 <template>
     <PublicSeo
@@ -25,11 +22,11 @@ function date(value: string) {
         <Link
             :href="index()"
             class="inline-flex min-h-11 items-center text-sm font-bold text-primary"
-            >← Wszystkie aktualności</Link
+            >← Wróć do kroniki klubu</Link
         ><time
             :datetime="post.publishedAt"
             class="block text-sm text-muted-foreground"
-            >{{ date(post.publishedAt) }}</time
+            >Wpis archiwalny · {{ date(post.publishedAt) }}</time
         >
         <h1
             class="text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl"

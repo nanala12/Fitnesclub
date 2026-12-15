@@ -9,13 +9,13 @@ defineProps<{ posts: PublicPagination<NewsCard> }>();
 </script>
 <template>
     <PublicSeo
-        title="Aktualności"
-        description="Informacje, wydarzenia i aktualności z życia ActiveFit."
+        title="Kronika klubu"
+        description="Wspomnienia i relacje z minionych wydarzeń w ActiveFit."
         :canonical="index.url()"
     /><PublicHeading
-        eyebrow="Co u nas słychać"
-        title="Aktualności"
-        description="Informacje o zajęciach, ofercie i wydarzeniach z życia klubu."
+        eyebrow="Tak było w ActiveFit"
+        title="Kronika klubu"
+        description="Wróć z nami do wydarzeń, które zapisały się w historii naszego klubu."
     /><NewsCards :posts="posts.data" />
     <div class="mt-8"><Pagination :links="posts.links" /></div>
 </template>

@@ -8,6 +8,7 @@ import FeedbackMessage from '@/components/shared/FeedbackMessage.vue';
 import Pagination from '@/components/shared/Pagination.vue';
 import { index, resend } from '@/routes/admin/deliveries';
 import { show as sale } from '@/routes/admin/sales';
+import { formatInstant } from '@/lib/datePresentation';
 import type { PaginationLink } from '@/types/pagination';
 
 type Delivery = {
@@ -39,13 +40,7 @@ const labels = {
 const selected = ref<Delivery | null>(null);
 const open = ref(false);
 const form = useForm({ request_id: '', confirm_resend: true });
-const date = (value: string) =>
-    new Intl.DateTimeFormat('pl-PL', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Europe/Warsaw',
-        hourCycle: 'h23',
-    }).format(new Date(value));
+const date = (value: string) => formatInstant(value, 'minutes');
 function choose(delivery: Delivery) {
     selected.value = delivery;
     form.request_id = crypto.randomUUID();

@@ -59,6 +59,13 @@ class OrderSummary
         ];
     }
 
+    public function canActivate(?Membership $membership, string $state): bool
+    {
+        return $state === 'pending_activation' && $membership !== null
+            && $membership->renewed_from_id === null && $membership->activated_at === null
+            && $membership->expires_on === null;
+    }
+
     private function membershipState(Membership $membership): string
     {
         $today = now('Europe/Warsaw')->toDateString();

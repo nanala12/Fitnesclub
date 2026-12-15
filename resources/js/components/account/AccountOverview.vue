@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
+import { formatInstant } from '@/lib/datePresentation';
 import { edit } from '@/routes/profile';
 import type { AuthenticatedPageProps, DashboardPageProps } from '@/types';
 
@@ -13,10 +14,11 @@ const page = usePage<AuthenticatedPageProps>();
 const user = computed(() => page.props.auth.user);
 const accountCreatedOn = computed(() =>
     props.accountCreatedAt
-        ? new Intl.DateTimeFormat('pl-PL', {
-              dateStyle: 'long',
-              timeZone: page.props.businessTimezone,
-          }).format(new Date(props.accountCreatedAt))
+        ? formatInstant(
+              props.accountCreatedAt,
+              undefined,
+              page.props.businessTimezone,
+          )
         : 'Brak informacji',
 );
 </script>

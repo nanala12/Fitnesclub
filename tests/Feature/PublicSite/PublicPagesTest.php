@@ -72,7 +72,7 @@ test('news pagination and homepage teaser use only published posts', function ()
     foreach (range(1, 12) as $number) {
         newsRecord(['title' => 'Post '.$number, 'slug' => 'post-'.$number, 'published_at' => now()->subMinutes($number)]);
     }
-    $this->get(route('public.news.index'))->assertInertia(fn (Assert $page) => $page->has('posts.data', 9)->where('posts.total', 12)->where('posts.data.0.title', 'Post 1'));
+    $this->get(route('public.news.index'))->assertInertia(fn (Assert $page) => $page->where('seo.title', 'Kronika klubu')->has('posts.data', 9)->where('posts.total', 12)->where('posts.data.0.title', 'Post 1'));
     $this->get(route('public.news.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('posts.data', 3));
     $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('news', 6)->where('news.0.title', 'Post 1')->where('news.5.title', 'Post 6'));
 });

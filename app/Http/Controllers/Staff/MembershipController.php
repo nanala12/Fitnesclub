@@ -60,10 +60,11 @@ class MembershipController extends Controller
     public function show(string $reference, Request $request, OrderSummary $summary, GetMembershipEntryHistory $history): Response
     {
         $this->authorizeStaff($request);
-        $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
+        $request->validate(['page' => ['sometimes', 'integer', 'min:1'], 'open_activation' => ['sometimes', 'boolean']]);
         $order = Order::query()->with(['payments', 'membership.activatedBy:id,name'])->where('public_reference', $reference)->firstOrFail();
         $purchase = $this->purchase($order, $summary);
         $member = $order->membership;
+        $canActivate = $summary->canActivate($member, $purchase['state']);
         $entries = $member === null ? null : $history->handle($request->user(), $member->id, (int) $request->input('page', 1));
 
         return $this->page($request, 'staff/memberships/Show', [
@@ -72,7 +73,8 @@ class MembershipController extends Controller
             'canConfirmPayment' => $order->sales_channel === SalesChannel::Reception && $order->status === OrderStatus::Pending,
             'membershipId' => $member?->id,
             'activationDate' => now('Europe/Warsaw')->toDateString(),
-            'canActivate' => $purchase['paid'] && $purchase['state'] === 'pending_activation' && $member?->renewed_from_id === null,
+            'canActivate' => $canActivate,
+            'openActivation' => $canActivate && $request->boolean('open_activation'),
             'canRedeem' => $purchase['paid'] && $purchase['state'] === 'active' && ($member->entries_remaining ?? 0) > 0,
             'activatedAt' => $member?->activated_at?->toISOString(), 'activatedBy' => $member?->activatedBy?->name,
             'entries' => $entries?->through(fn ($entry): array => ['id' => $entry->id, 'usedAt' => $entry->used_at->toISOString(),

@@ -11,7 +11,8 @@ import {
 import { computed } from 'vue';
 import ActionButton from '@/components/shared/ActionButton.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
-import FormField from '@/components/shared/FormField.vue';
+import DateField from '@/components/shared/DateField.vue';
+import { formatLocalDate, parseLocalDate } from '@/lib/datePresentation';
 import { businessDate, orderDate, orderTitles } from '@/lib/orderPresentation';
 import { dashboard as dashboardRoute } from '@/routes/admin';
 import { index as sales } from '@/routes/admin/sales';
@@ -36,7 +37,16 @@ const props = defineProps<{
         }[];
     };
 }>();
-const form = useForm({ from: props.dashboard.from, to: props.dashboard.to });
+const form = useForm({
+    from: formatLocalDate(props.dashboard.from),
+    to: formatLocalDate(props.dashboard.to),
+});
+function showPeriod() {
+    form.transform(({ from, to }) => ({
+        from: parseLocalDate(from),
+        to: parseLocalDate(to),
+    })).get(dashboardRoute.url(), { preserveScroll: true });
+}
 const metrics = computed(() => [
     {
         key: 'customers',
@@ -189,25 +199,18 @@ const metrics = computed(() => [
                 <p class="text-sm leading-relaxed text-muted-foreground">
                     Według daty potwierdzonej opłaty, w czasie lokalnym klubu.
                 </p>
-                <form
-                    class="mt-5 space-y-5"
-                    @submit.prevent="
-                        form.get(dashboardRoute.url(), { preserveScroll: true })
-                    "
-                >
+                <form class="mt-5 space-y-5" @submit.prevent="showPeriod">
                     <div class="grid min-w-0 gap-4 sm:grid-cols-2">
-                        <FormField
+                        <DateField
                             id="sales-from"
                             v-model="form.from"
-                            type="date"
                             label="Od"
                             required
                             :error="form.errors.from"
                         />
-                        <FormField
+                        <DateField
                             id="sales-to"
                             v-model="form.to"
-                            type="date"
                             label="Do (włącznie)"
                             required
                             :error="form.errors.to"

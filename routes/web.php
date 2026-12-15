@@ -86,6 +86,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{type}', [PriceListController::class, 'store'])->whereIn('type', ['kategorie', 'uslugi'])->middleware('throttle:30,1,pricing-write:')->name('store');
         Route::get('/{type}/{item}/edytuj', [PriceListController::class, 'edit'])->whereIn('type', ['kategorie', 'uslugi'])->whereNumber('item')->name('edit');
         Route::patch('/{type}/{item}', [PriceListController::class, 'update'])->whereIn('type', ['kategorie', 'uslugi'])->whereNumber('item')->middleware('throttle:30,1,pricing-write:')->name('update');
+        Route::patch('/kategorie/{item}/kolejnosc', [PriceListController::class, 'move'])->whereNumber('item')->middleware('throttle:30,1,pricing-write:')->name('move');
         Route::patch('/{type}/{item}/widocznosc', [PriceListController::class, 'visibility'])->whereIn('type', ['kategorie', 'uslugi'])->whereNumber('item')->middleware('throttle:30,1,pricing-write:')->name('visibility');
         Route::delete('/{type}/{item}', [PriceListController::class, 'destroy'])->whereIn('type', ['kategorie', 'uslugi'])->whereNumber('item')->middleware('throttle:30,1,pricing-write:')->name('destroy');
     });
