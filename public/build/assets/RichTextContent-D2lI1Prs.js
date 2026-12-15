@@ -1,0 +1,1 @@
+import{Jt as e,et as t,lt as n}from"./wayfinder-uIsL5QGV.js";var r=[`innerHTML`],i=n({__name:`RichTextContent`,props:{html:{}},setup(n){return(i,a)=>(e(),t(`div`,{class:`rich-text`,innerHTML:n.html},null,8,r))}});export{i as t};
