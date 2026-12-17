@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Menu } from '@lucide/vue';
 import { ref } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import ClubFooter from '@/components/public/ClubFooter.vue';
 import BrandLogo from '@/components/shared/BrandLogo.vue';
 import ActionButton from '@/components/shared/ActionButton.vue';
 import NavigationGroups from '@/components/shared/NavigationGroups.vue';
@@ -78,7 +79,7 @@ const menuOpen = ref(false);
                 >
             </div>
         </aside>
-        <div class="min-w-0">
+        <div class="flex min-w-0 flex-col">
             <header
                 class="flex min-h-[76px] items-center gap-4 border-b border-border bg-card px-4 sm:px-8"
             >
@@ -150,9 +151,14 @@ const menuOpen = ref(false);
                     >Strona klubu</Link
                 >
             </header>
-            <main id="main-content" tabindex="-1" class="min-w-0 p-4 sm:p-8">
+            <main
+                id="main-content"
+                tabindex="-1"
+                class="min-w-0 flex-1 p-4 sm:p-8"
+            >
                 <slot />
             </main>
+            <ClubFooter compact />
         </div>
         <Toaster />
     </div>
