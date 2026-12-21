@@ -49,7 +49,7 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 | ID | Wymaganie | Priorytet | Status |
 |---|---|---|---|
 | WEB-001 | Strona główna prezentuje ofertę siłowni i odsyła do cennika/zakupu. | MUST | CONFIRMED |
-| WEB-002 | Publicznie dostępne strony: oferta, cennik, grafik, kronika klubu (archiwum wydarzeń), galeria, kontakt i regulamin. | MUST | CONFIRMED |
+| WEB-002 | Publicznie dostępne strony: oferta, cennik, grafik, kronika klubu (archiwum wydarzeń), galeria, kontakt i regulamin. Kronika oraz jej podgląd na stronie głównej pokazują wpisy od najwcześniejszej daty publikacji; przy tej samej dacie decyduje rosnący identyfikator wpisu (odwrócenie dotychczasowej kolejności, 2026-12-21). | MUST | CONFIRMED |
 | WEB-003 | Oferta prezentuje edytowalne kafelki usług, np. trening siłowy. | MUST | CONFIRMED |
 | WEB-004 | Strona prezentuje karuzelę slajdów zawierających zdjęcia i opisy. | MUST | CONFIRMED |
 | WEB-005 | Cennik pokazuje tylko plany udostępnione do sprzedaży. | MUST | PROPOSED |

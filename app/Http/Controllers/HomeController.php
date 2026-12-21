@@ -16,7 +16,7 @@ class HomeController extends Controller
             'canRegister' => Features::enabled(Features::registration()),
             ...$content->shared(),
             'tiles' => $content->offers(limit: 6), 'slides' => $content->slides(), 'featuredPlans' => $content->plans(featured: true),
-            'news' => $content->publishedNews()->with('media')->orderByDesc('published_at')->orderByDesc('id')->limit(6)->get()->map(fn (NewsPost $post): array => $content->newsCard($post)),
+            'news' => $content->publishedNews()->with('media')->orderBy('published_at')->orderBy('id')->limit(6)->get()->map(fn (NewsPost $post): array => $content->newsCard($post)),
         ]);
     }
 }

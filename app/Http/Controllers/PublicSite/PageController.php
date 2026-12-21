@@ -38,7 +38,7 @@ class PageController extends Controller
     public function news(PublicSiteContent $content): Response
     {
         return Inertia::render('public/News/Index', [...$content->shared('news'),
-            'posts' => $content->publishedNews()->with('media')->orderByDesc('published_at')->orderByDesc('id')->paginate(9)->through(fn (NewsPost $post): array => $content->newsCard($post))]);
+            'posts' => $content->publishedNews()->with('media')->orderBy('published_at')->orderBy('id')->paginate(9)->through(fn (NewsPost $post): array => $content->newsCard($post))]);
     }
 
     public function newsShow(string $slug, PublicSiteContent $content): Response
