@@ -44,9 +44,15 @@ const acceptedCards = [
 <template>
     <footer class="bg-sidebar px-4 py-6 text-sidebar-foreground">
         <div
-            class="mx-auto grid max-w-[1536px] gap-6 lg:grid-cols-[240px_minmax(0,1fr)_280px] xl:grid-cols-[240px_minmax(0,1fr)_368px]"
+            class="mx-auto grid gap-6"
+            :class="
+                compact
+                    ? 'max-w-6xl'
+                    : 'max-w-[1536px] lg:grid-cols-[240px_minmax(0,1fr)_280px] xl:grid-cols-[240px_minmax(0,1fr)_368px]'
+            "
         >
             <section
+                v-if="!compact"
                 aria-labelledby="footer-funding-heading"
                 class="order-2 min-w-0 space-y-3 lg:order-1"
             >
@@ -208,6 +214,7 @@ const acceptedCards = [
                 </div>
             </div>
             <section
+                v-if="!compact"
                 aria-labelledby="footer-cards-heading"
                 class="order-3 min-w-0 space-y-3 lg:max-w-[280px]"
             >

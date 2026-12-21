@@ -152,6 +152,24 @@ class PublicSiteContent
         return NewsPost::query()->where('is_published', true)->whereNotNull('published_at')->where('published_at', '<=', now());
     }
 
+    /** @return Builder<NewsPost> */
+    public function orderedPublishedNews(): Builder
+    {
+        $query = $this->publishedNews();
+        /** @var list<string> $slugs */
+        $slugs = config('club-chronicle.legacy_slugs', []);
+        if ($slugs !== []) {
+            $bindings = [];
+            foreach ($slugs as $position => $slug) {
+                $bindings[] = $slug;
+                $bindings[] = $position;
+            }
+            $query->orderByRaw('CASE news_posts.slug '.str_repeat('WHEN ? THEN ? ', count($slugs)).'ELSE -1 END', $bindings);
+        }
+
+        return $query->orderByDesc('published_at')->orderByDesc('id');
+    }
+
     /** @return array<string, mixed> */
     public function newsCard(NewsPost $post): array
     {

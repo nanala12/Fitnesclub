@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import BrandLogo from '@/components/shared/BrandLogo.vue';
-import ClubFooter from '@/components/public/ClubFooter.vue';
 import type { ClubInfo } from '@/types/public';
 import { home } from '@/routes';
 withDefaults(defineProps<{ panelLabel?: string; club?: ClubInfo | null }>(), {
@@ -39,6 +38,5 @@ withDefaults(defineProps<{ panelLabel?: string; club?: ClubInfo | null }>(), {
         >
             <slot />
         </main>
-        <ClubFooter :club="club" compact />
     </div>
 </template>

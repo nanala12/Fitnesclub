@@ -193,8 +193,16 @@ test('staff and administrator can choose activation date without granting entry 
     $actor = $role === 'admin' ? User::factory()->admin()->create() : $this->staff;
     $this->actingAs($actor)->post(route('staff.memberships.store'), staffSaleInput())->assertRedirect();
     $order = Order::sole();
+    $this->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('results.data.0.canActivate', false)->where('results.data.0.activationUrl', null));
     $this->post(route('staff.memberships.confirmPayment', $order->public_reference), staffOperation())->assertRedirect();
     $member = Membership::sole();
+    $activationUrl = route('staff.memberships.show', ['reference' => $order->public_reference, 'open_activation' => 1], absolute: false);
+    $this->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('results.data.0.canActivate', true)->where('results.data.0.activationUrl', $activationUrl));
+    $this->get($activationUrl)->assertInertia(fn (Assert $page) => $page
+        ->where('canActivate', true)->where('openActivation', true));
+    expect($member->fresh()->activated_at)->toBeNull()->and($member->fresh()->entries_remaining)->toBe(2);
     $this->get(route('staff.memberships.show', $order->public_reference))->assertInertia(fn (Assert $page) => $page->where('activationDate', '2027-01-31'));
     $this->post(route('staff.memberships.activate', $member->id), [...staffOperation(), 'activation_date' => ''])->assertSessionHasErrors('activation_date');
     $this->post(route('staff.memberships.activate', $member->id), [...staffOperation(), 'activation_date' => '2027-02-30'])->assertSessionHasErrors('activation_date');
@@ -203,6 +211,8 @@ test('staff and administrator can choose activation date without granting entry 
     expect($member->fresh()->starts_on->toDateString())->toBe('2027-03-01')
         ->and($member->fresh()->activated_at->toISOString())->toBe('2027-01-30T23:30:00.000000Z')
         ->and($member->fresh()->entries_remaining)->toBe(2);
+    $this->get(route('staff.memberships.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('results.data.0.canActivate', false)->where('results.data.0.activationUrl', null));
     $this->get(route('staff.memberships.show', $order->public_reference))->assertInertia(fn (Assert $page) => $page
         ->where('canActivate', false)->where('canRedeem', false)->where('order.state', 'scheduled'));
     $this->post(route('staff.memberships.redeem', $member->id), [...staffOperation(), 'activation_date' => '2027-01-01'])->assertSessionHasErrors('activation_date');

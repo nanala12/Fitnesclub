@@ -7,17 +7,12 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
     {
         title: 'Profil',
         href: editProfile(),
-    },
-    {
-        title: 'Bezpieczeństwo',
-        href: editSecurity(),
     },
     {
         title: 'Wygląd',
@@ -32,7 +27,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
     <div class="py-2">
         <Heading
             title="Ustawienia konta"
-            description="Zarządzaj swoimi danymi i bezpieczeństwem konta."
+            description="Zarządzaj swoimi danymi i wyglądem konta."
         />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">

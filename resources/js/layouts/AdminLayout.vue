@@ -3,7 +3,6 @@ import {
     CalendarDays,
     ClipboardList,
     ContactRound,
-    FileClock,
     FileText,
     History,
     Images,
@@ -35,8 +34,6 @@ import { index as audit } from '@/routes/admin/audit';
 import { index as deliveries } from '@/routes/admin/deliveries';
 import { edit } from '@/routes/profile';
 import { index as reception } from '@/routes/staff/memberships';
-import { index as orders } from '@/routes/orders';
-import { index as memberships } from '@/routes/memberships';
 import type { PanelLayoutProps } from '@/types';
 withDefaults(defineProps<PanelLayoutProps>(), {
     navigation: () => [
@@ -116,11 +113,7 @@ withDefaults(defineProps<PanelLayoutProps>(), {
         {
             title: 'Moje konto',
             icon: UserRound,
-            items: [
-                { title: 'Mój profil', href: edit(), icon: UserRound },
-                { title: 'Moje karnety', href: memberships(), icon: Ticket },
-                { title: 'Moje zamówienia', href: orders(), icon: FileClock },
-            ],
+            items: [{ title: 'Mój profil', href: edit(), icon: UserRound }],
         },
     ],
 });

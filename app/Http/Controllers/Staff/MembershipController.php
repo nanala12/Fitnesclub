@@ -140,6 +140,10 @@ class MembershipController extends Controller
     {
         $data = $summary->make($order, false, true);
         $data['showUrl'] = route('staff.memberships.show', $order->public_reference, absolute: false);
+        $data['canActivate'] = $summary->canActivate($order->membership, $data['state']);
+        $data['activationUrl'] = $data['canActivate']
+            ? route('staff.memberships.show', ['reference' => $order->public_reference, 'open_activation' => 1], absolute: false)
+            : null;
 
         return $data;
     }

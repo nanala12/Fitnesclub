@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import BrandLogo from '@/components/shared/BrandLogo.vue';
-import ClubFooter from '@/components/public/ClubFooter.vue';
 import { home } from '@/routes';
 
 defineProps<{
@@ -40,6 +39,5 @@ defineProps<{
                 </div>
             </div>
         </div>
-        <ClubFooter compact />
     </div>
 </template>

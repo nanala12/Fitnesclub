@@ -49,7 +49,7 @@ Dostęp do danych osobowych i operacji musi być kontrolowany po stronie serwera
 | ID | Wymaganie | Priorytet | Status |
 |---|---|---|---|
 | WEB-001 | Strona główna prezentuje ofertę siłowni i odsyła do cennika/zakupu. | MUST | CONFIRMED |
-| WEB-002 | Publicznie dostępne strony: oferta, cennik, grafik, kronika klubu (archiwum wydarzeń), galeria, kontakt i regulamin. Kronika oraz jej podgląd na stronie głównej pokazują wpisy od najwcześniejszej daty publikacji; przy tej samej dacie decyduje rosnący identyfikator wpisu (odwrócenie dotychczasowej kolejności, 2026-12-21). | MUST | CONFIRMED |
+| WEB-002 | Publicznie dostępne strony: oferta, cennik, grafik, kronika klubu (archiwum wydarzeń), galeria, kontakt i regulamin. Kronika oraz jej podgląd na stronie głównej zachowują kolejność zaimportowanych wpisów ze wszystkich stron https://www.activefit.pl/aktualnosci, niezależnie od dat importu i identyfikatorów w bazie. Nowe własne wpisy poprzedzają archiwum, od najnowszej daty publikacji; przy tej samej dacie decyduje malejący identyfikator (doprecyzowanie właścicielki 2026-12-21). Ukryte i przyszłe wpisy pozostają niewidoczne. | MUST | CONFIRMED |
 | WEB-003 | Oferta prezentuje edytowalne kafelki usług, np. trening siłowy. | MUST | CONFIRMED |
 | WEB-004 | Strona prezentuje karuzelę slajdów zawierających zdjęcia i opisy. | MUST | CONFIRMED |
 | WEB-005 | Cennik pokazuje tylko plany udostępnione do sprzedaży. | MUST | PROPOSED |
@@ -402,3 +402,7 @@ Na liście „Sprzedaż i karnety” administrator ma przycisk „Aktywuj karnet
 Administrator ma zakładkę „Klienci klubu” w grupie Sprzedaż: „Konta klientów” oraz osobno „Zakupy osób bez konta” (wybór właścicielki). Lista kont obejmuje wszystkie zarejestrowane konta roli customer, także bez zakupów, niezweryfikowane i zawieszone; bez administratorów i pracowników. Dostępne są wyszukiwanie po nazwie, e-mailu i znormalizowanym telefonie, dane kontaktowe, status, liczniki oraz profil z zamówieniami powiązanymi jawnie przez purchaser_user_id lub holder_user_id. Profil umożliwia przejście do sprzedaży dla konta i obsługi konkretnego karnetu.
 
 Zakupy z kupującym lub posiadaczem bez konta pokazujemy jako oddzielne zamówienia, również gdy tylko jedna strona nie ma konta. Nie deduplikujemy kontaktów i nie dołączamy ich do profilu na podstawie telefonu/e-maila. Listy oraz historia mają paginację; wyszukiwanie jest zapisywane w sesji bez danych kontaktowych w URL. Widoki są tylko dla aktywnego, zweryfikowanego administratora; nie dodajemy edycji ról, kasowania kont ani scalania zakupów. Zakres: ADM-002, ACC-005/006/008, OD-05 i NFR-002.
+
+## Publikacja kroniki — 2026-12-21 (CMS-003, WEB-002)
+
+Właścicielka zatwierdziła publikację wszystkich 53 zaimportowanych wpisów w kolejności starej strony https://www.activefit.pl/aktualnosci oraz ukrycie demonstracyjnego wpisu „test”. Ta decyzja zastępuje wcześniejsze pozostawienie 44 wpisów jako szkiców. Nie zmieniamy historycznych dat na daty odgadywane z tytułów; brakująca data publikacji oznacza rzeczywisty moment opublikowania archiwum.

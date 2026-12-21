@@ -18,19 +18,7 @@ trait SeedsClubData
 
     private function seedClubBundle(string $bundle): void
     {
-        $admins = User::query()->where('role', UserRole::Admin)->whereNull('suspended_at')->whereNotNull('email_verified_at');
-        $email = config('bootstrap.admin.email');
-        $actor = (clone $admins)->where('bootstrap_key', 'initial-admin')->first();
-        if ($actor === null && is_string($email) && trim($email) !== '') {
-            $actor = (clone $admins)->where('email', mb_strtolower(trim($email)))->first();
-        }
-        if ($actor === null) {
-            $candidates = $admins->limit(2)->get();
-            $actor = $candidates->count() === 1 ? $candidates->first() : null;
-        }
-        if ($actor === null) {
-            throw new RuntimeException('Create a verified administrator with AdminUserSeeder first, or select an existing administrator using BOOTSTRAP_ADMIN_EMAIL.');
-        }
+        $actor = $this->clubContentActor();
 
         $import = app(ImportLegacyContent::class);
         $file = database_path('seeders/data/activefit/'.$bundle.'.json');
@@ -93,6 +81,25 @@ trait SeedsClubData
             flock($lock, LOCK_UN);
             fclose($lock);
         }
+    }
+
+    private function clubContentActor(): User
+    {
+        $admins = User::query()->where('role', UserRole::Admin)->whereNull('suspended_at')->whereNotNull('email_verified_at');
+        $email = config('bootstrap.admin.email');
+        $actor = (clone $admins)->where('bootstrap_key', 'initial-admin')->first();
+        if ($actor === null && is_string($email) && trim($email) !== '') {
+            $actor = (clone $admins)->where('email', mb_strtolower(trim($email)))->first();
+        }
+        if ($actor === null) {
+            $candidates = $admins->limit(2)->get();
+            $actor = $candidates->count() === 1 ? $candidates->first() : null;
+        }
+        if ($actor === null) {
+            throw new RuntimeException('Create a verified administrator with AdminUserSeeder first, or select an existing administrator using BOOTSTRAP_ADMIN_EMAIL.');
+        }
+
+        return $actor;
     }
 
     private function hasClubContact(): bool

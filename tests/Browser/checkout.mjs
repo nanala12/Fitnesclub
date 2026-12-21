@@ -432,7 +432,7 @@ try {
         await evaluate(
             `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
         ),
-        18,
+        16,
     );
     assert.equal(
         await evaluate(
@@ -943,6 +943,12 @@ try {
     await until(
         `document.querySelector('h1')?.textContent.includes('Obsługa karnetów')`,
     );
+    assert.equal(
+        await evaluate(
+            `!!document.querySelector('aside a[href$="/moje-karnety"], aside a[href$="/moje-zamowienia"]')`,
+        ),
+        false,
+    );
     await evaluate(
         `document.querySelector('a[href="/recepcja/karnety/sprzedaz"]').click()`,
     );
@@ -978,6 +984,16 @@ try {
     await until(`!!document.querySelector('[role="dialog"]')`);
     await dialogButton('Potwierdź');
     await until(`document.body.textContent.includes('Aktywuj karnet')`);
+    const receptionActivationPath = await evaluate('location.pathname');
+    await navigate('/recepcja/karnety');
+    await until(
+        `!!document.querySelector('a[href="${receptionActivationPath}?open_activation=1"]')`,
+    );
+    await evaluate(
+        `document.querySelector('a[href="${receptionActivationPath}?open_activation=1"]').click()`,
+    );
+    await until(`!!document.querySelector('[role="dialog"]')`);
+    await dialogButton('Anuluj');
     assert.equal((await state()).latestMembership.startsOn, null);
     assert.equal((await state()).latestMembership.balance, 8);
     const receiptPdf = async () =>
@@ -1507,7 +1523,7 @@ try {
         await evaluate(
             `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
         ),
-        18,
+        16,
     );
     assert.equal(
         await evaluate(
@@ -1518,10 +1534,16 @@ try {
     const administratorMenu = await evaluate(
         `Array.from(document.querySelectorAll('nav[aria-label="Menu panelu"] a'), link => ({path: new URL(link.href).pathname, label: link.textContent.trim()}))`,
     );
+    assert.ok(
+        administratorMenu.every(
+            (item) =>
+                !['/moje-karnety', '/moje-zamowienia'].includes(item.path),
+        ),
+    );
     for (const item of administratorMenu) {
         await navigate(item.path);
         await until(
-            `location.pathname === ${JSON.stringify(item.path)} && document.querySelectorAll('nav[aria-label="Menu panelu"] a').length === 18`,
+            `location.pathname === ${JSON.stringify(item.path)} && document.querySelectorAll('nav[aria-label="Menu panelu"] a').length === 16`,
         );
         assert.deepEqual(
             await evaluate(
@@ -1545,7 +1567,7 @@ try {
             await evaluate(
                 `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
             ),
-            18,
+            16,
         );
     }
     await call('Emulation.setDeviceMetricsOverride', {
@@ -1564,7 +1586,7 @@ try {
         await evaluate(
             `document.querySelectorAll('[role="dialog"] nav a').length`,
         ),
-        18,
+        16,
     );
     await call('Input.dispatchKeyEvent', {
         type: 'keyDown',
@@ -1595,7 +1617,11 @@ try {
         await evaluate(
             `document.querySelectorAll('nav[aria-label="Menu panelu"] a').length`,
         ),
-        4,
+        3,
+    );
+    assert.equal(
+        await evaluate(`!!document.querySelector('nav a[href$="/settings/security"]')`),
+        false,
     );
     assert.equal(
         await evaluate(`!!document.querySelector('aside a[href$="/admin"]')`),

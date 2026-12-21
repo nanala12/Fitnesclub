@@ -61,3 +61,14 @@ Seedery nie tworzą zamówień, płatności, karnetów klientów ani dokumentów
 ## Testy
 
 `tests/Feature/Database/ClubContentSeederTest.php` obejmuje zawartość pakietów, własność i pliki mediów, powtórzenie pełnego zestawu wraz z galerią, zachowanie ręcznych zmian i snapshotów, ochronę istniejących kontaktów i regulaminów, wybór administratora, standardowe i jawne uruchomienie w trybie produkcyjnym oraz odmowę pracy przy równoległym seedowaniu lub bez uprawnionego administratora. Testy używają odizolowanej bazy i testowego magazynu; żądania sieciowe oraz wysyłka są blokowane.
+
+## Publikacja całej kroniki — zatwierdzona 2026-12-21
+
+Właścicielka zatwierdziła publikację wszystkich 53 wpisów ze starej witryny i ukrycie demonstracyjnego wpisu „test”. Po wdrożeniu aktualnego kodu oraz `config/club-chronicle.php` wykonaj:
+
+```bash
+php artisan config:cache
+php artisan db:seed --class=ClubChroniclePublicationSeeder --force
+```
+
+To oddzielny, świadomie uruchamiany seeder publikacyjny; zwykłe seedery nadal nie nadpisują redakcyjnych decyzji o widoczności. Importuje brakujące wpisy, a następnie publikuje cały zidentyfikowany zestaw z audytem administratora. Zachowuje istniejące daty publikacji; przy braku daty zapisuje rzeczywisty moment publikacji, a nie wymyśloną datę wydarzenia. Kolejność wyznaczają źródłowe slugi. Ukrywa wyłącznie zatwierdzony wpis demonstracyjny o slugu `test-01m7q0dwyfgrbw1fyeez6wn0e5` i tytule `test`. Nie usuwa treści, zdjęć ani innych własnych wpisów. Zmiany widoczności są atomowe; powtórzenie przy niezmienionym stanie nie dodaje audytu ani rewizji. Pusta treść lub przyszła data archiwum przerywa całą publikację. Nie wysyła e-maili i nie zmienia kont ani danych sprzedaży.

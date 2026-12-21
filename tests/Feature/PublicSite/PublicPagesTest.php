@@ -68,24 +68,52 @@ test('news detail sends sanitized HTML without executable content or editor data
     $this->get(route('public.news.show', $post->slug))->assertOk()->assertInertia(fn (Assert $page) => $page->where('post.bodyHtml', '<p>Treść</p>Link')->missing('post.created_by_user_id')->missing('post.body')->missing('post.media_asset_id'));
 });
 
-test('club chronicle and homepage teaser show published posts in ascending date order across pages', function () {
+test('club chronicle and homepage teaser show published posts newest first across pages', function () {
     foreach (range(1, 12) as $number) {
         newsRecord(['title' => 'Post '.$number, 'slug' => 'post-'.$number, 'published_at' => now()->subMinutes($number)]);
     }
-    $this->get(route('public.news.index'))->assertInertia(fn (Assert $page) => $page->where('seo.title', 'Kronika klubu')->has('posts.data', 9)->where('posts.total', 12)->where('posts.data.0.title', 'Post 12')->where('posts.data.8.title', 'Post 4'));
-    $this->get(route('public.news.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('posts.data', 3)->where('posts.data.0.title', 'Post 3')->where('posts.data.2.title', 'Post 1'));
-    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('news', 6)->where('news.0.title', 'Post 12')->where('news.5.title', 'Post 7'));
+    $this->get(route('public.news.index'))->assertInertia(fn (Assert $page) => $page->where('seo.title', 'Kronika klubu')->has('posts.data', 9)->where('posts.total', 12)->where('posts.data.0.title', 'Post 1')->where('posts.data.8.title', 'Post 9'));
+    $this->get(route('public.news.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('posts.data', 3)->where('posts.data.0.title', 'Post 10')->where('posts.data.2.title', 'Post 12'));
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('news', 6)->where('news.0.title', 'Post 1')->where('news.5.title', 'Post 6'));
 });
 
-test('club chronicle uses ascending record order when publication dates are equal', function () {
+test('club chronicle uses newest record first for new posts with equal publication dates', function () {
     $publishedAt = now()->subDay();
     foreach (range(1, 10) as $number) {
         newsRecord(['title' => 'Post '.$number, 'slug' => 'post-'.$number, 'published_at' => $publishedAt]);
     }
 
-    $this->get(route('public.news.index'))->assertInertia(fn (Assert $page) => $page->where('posts.data.0.title', 'Post 1')->where('posts.data.8.title', 'Post 9'));
-    $this->get(route('public.news.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('posts.data', 1)->where('posts.data.0.title', 'Post 10'));
-    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->where('news.0.title', 'Post 1')->where('news.5.title', 'Post 6'));
+    $this->get(route('public.news.index'))->assertInertia(fn (Assert $page) => $page->where('posts.data.0.title', 'Post 10')->where('posts.data.8.title', 'Post 2'));
+    $this->get(route('public.news.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('posts.data', 1)->where('posts.data.0.title', 'Post 1'));
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->where('news.0.title', 'Post 10')->where('news.5.title', 'Post 5'));
+});
+
+test('imported chronicle preserves the old website order across every page regardless of import dates or IDs', function () {
+    $entries = json_decode(file_get_contents(database_path('seeders/data/activefit/news.json')), true, 512, JSON_THROW_ON_ERROR)['entries'];
+    $expectedTitles = [];
+    foreach (array_reverse($entries, preserve_keys: true) as $position => $entry) {
+        $published = $position !== 2;
+        $publishedAt = $position === 3 ? now()->addDay() : now()->subMinutes(100 - $position);
+        newsRecord(['title' => $entry['data']['title'],
+            'slug' => 'archiwum-activefit-'.substr(hash('sha256', $entry['source']), 0, 24),
+            'is_published' => $published, 'published_at' => $publishedAt]);
+        if ($published && $position !== 3) {
+            $expectedTitles[$position] = $entry['data']['title'];
+        }
+    }
+    ksort($expectedTitles);
+    $expectedTitles = array_values($expectedTitles);
+    // New editorial posts precede the archive, in their own newest-first order.
+    newsRecord(['title' => 'New club event', 'slug' => 'new-club-event', 'published_at' => now()->subYear()]);
+    array_unshift($expectedTitles, 'New club event');
+
+    foreach (array_chunk($expectedTitles, 9) as $pageIndex => $titles) {
+        $this->get(route('public.news.index', ['page' => $pageIndex + 1]))->assertInertia(fn (Assert $page) => $page
+            ->where('posts.total', count($expectedTitles))->has('posts.data', count($titles))
+            ->where('posts.data', fn ($posts): bool => collect($posts)->pluck('title')->all() === $titles));
+    }
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->has('news', 6)
+        ->where('news', fn ($posts): bool => collect($posts)->pluck('title')->all() === array_slice($expectedTitles, 0, 6)));
 });
 
 test('gallery hides unpublished categories and preserves category context in pagination', function () {

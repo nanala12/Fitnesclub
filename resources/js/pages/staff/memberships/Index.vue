@@ -12,7 +12,11 @@ const props = defineProps<{
     phone: string | null;
     accounts: { id: number; name: string; saleUrl: string }[];
     results: {
-        data: (CheckoutOrder & { holderName: string })[];
+        data: (CheckoutOrder & {
+            holderName: string;
+            canActivate: boolean;
+            activationUrl: string | null;
+        })[];
         links: PaginationLink[];
         total: number;
     };
@@ -108,11 +112,20 @@ function submit() {
             <p class="mt-2 text-xs break-all text-muted-foreground">
                 {{ order.reference }}
             </p>
-            <ActionButton as-child variant="outline" class="mt-4"
-                ><Link :href="order.showUrl"
-                    >Szczegóły i obsługa</Link
-                ></ActionButton
-            >
+            <div class="mt-4 flex flex-wrap gap-3">
+                <ActionButton
+                    v-if="order.canActivate && order.activationUrl"
+                    as-child
+                    ><Link :href="order.activationUrl"
+                        >Aktywuj karnet</Link
+                    ></ActionButton
+                >
+                <ActionButton as-child variant="outline"
+                    ><Link :href="order.showUrl"
+                        >Szczegóły i obsługa</Link
+                    ></ActionButton
+                >
+            </div>
         </article>
         <Pagination :links="results.links" />
     </div>

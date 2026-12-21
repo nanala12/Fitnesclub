@@ -3,7 +3,6 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Menu } from '@lucide/vue';
 import { ref } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
-import ClubFooter from '@/components/public/ClubFooter.vue';
 import BrandLogo from '@/components/shared/BrandLogo.vue';
 import ActionButton from '@/components/shared/ActionButton.vue';
 import NavigationGroups from '@/components/shared/NavigationGroups.vue';
@@ -158,7 +157,6 @@ const menuOpen = ref(false);
             >
                 <slot />
             </main>
-            <ClubFooter compact />
         </div>
         <Toaster />
     </div>
